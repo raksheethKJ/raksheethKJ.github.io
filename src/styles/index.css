@@ -29,22 +29,23 @@
 }
 
 /*
- * Warm accent (--accent-warm) is reserved for the travelling data record
- * and large shapes only. Never use it for small text on the light theme.
+ * Decorative yellow (--accent-warm) is for shapes and particles ONLY — never text.
+ * Flat calm backgrounds: no grey haze or translucent wash over content.
  */
 :root {
   color-scheme: light;
 
-  --page: #e6ebf2;
-  --text: #16202e;
-  --accent: #2457e6;
-  --accent-warm: #f2a31b;
+  --page: #fafbff;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --text: #12141c;
+  --text-muted: #4a4f5e;
+  --accent: #1f4fe0;
+  --accent-foreground: #ffffff;
+  --highlight: #c7361a;
+  --accent-warm: #f5b700;
 
-  --surface: #dce3ed;
-  --surface-elevated: #eef2f7;
-  --text-muted: #46556a;
-  --border: #bcc6d6;
-  --accent-foreground: #f4f7fc;
+  --border: #cfd5e3;
 
   /* Radii tokens */
   --radius-control: 999px;
@@ -52,42 +53,41 @@
   --radius-input: 14px;
 
   /* Glass tokens (floating chrome only: dock, sheet, scene captions) */
-  --glass-fallback: #eef2f7;
-  --glass-fill: rgba(238, 242, 247, 0.9);
-  --glass-edge: rgba(255, 255, 255, 0.62);
-  --glass-edge-highlight: rgba(255, 255, 255, 0.92);
-  --glass-outer-border: rgba(22, 32, 46, 0.16);
+  --glass-fallback: #ffffff;
+  --glass-fill: rgba(255, 255, 255, 0.92);
+  --glass-edge: rgba(255, 255, 255, 0.95);
+  --glass-edge-highlight: #ffffff;
+  --glass-outer-border: #949cae;
   --glass-shadow:
-    0 22px 52px -20px rgba(22, 32, 46, 0.24),
-    0 6px 18px -8px rgba(22, 32, 46, 0.12);
-  --glass-scrim: rgba(15, 26, 46, 0.34);
+    0 18px 42px -18px rgba(18, 20, 28, 0.16),
+    0 4px 14px -6px rgba(18, 20, 28, 0.08);
+  --glass-scrim: rgba(10, 11, 16, 0.42);
+  --record-shadow: 0 14px 30px -10px rgba(245, 183, 0, 0.62);
 
-  /* Neumorphism tokens (physical controls only: buttons, theme toggle, filter switches) */
-  --neu-surface: #e6ebf2;
-  --neu-surface-quiet: #e9eef4;
-  --neu-light: rgba(255, 255, 255, 0.92);
-  --neu-dark: rgba(156, 171, 194, 0.6);
-  --neu-border: #6f819a;
-  --neu-accent-border: #1b45bd;
+  /* Neumorphism tokens (clear 1px border + paired soft shadows + pressed :active state) */
+  --neu-surface: #fafbff;
+  --neu-surface-quiet: #ffffff;
+  --neu-border: #7d8598;
+  --neu-accent-border: #1539a8;
   --neu-shadow-raised:
-    -5px -5px 12px var(--neu-light),
-    5px 5px 12px var(--neu-dark);
+    -3px -3px 8px rgba(255, 255, 255, 1),
+    3px 3px 9px rgba(18, 20, 28, 0.12);
   --neu-shadow-pressed:
-    inset 3px 3px 7px rgba(146, 162, 186, 0.68),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.88);
+    inset 2px 2px 5px rgba(18, 20, 28, 0.16),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.95);
   --neu-primary-shadow-raised:
-    -4px -4px 10px rgba(255, 255, 255, 0.84),
-    5px 5px 14px rgba(36, 87, 230, 0.36);
+    -3px -3px 8px rgba(255, 255, 255, 0.9),
+    4px 4px 12px rgba(31, 79, 224, 0.28);
   --neu-primary-shadow-pressed:
-    inset 3px 3px 8px rgba(14, 34, 108, 0.48),
-    inset -2px -2px 6px rgba(118, 152, 255, 0.42);
+    inset 2px 3px 7px rgba(10, 26, 84, 0.42),
+    inset -2px -2px 5px rgba(122, 165, 255, 0.45);
   --neu-track-shadow:
-    inset 3px 3px 7px rgba(148, 164, 188, 0.56),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.85);
+    inset 2px 2px 6px rgba(18, 20, 28, 0.12),
+    inset -2px -2px 6px rgba(255, 255, 255, 1);
 
   /* Input tokens */
-  --input-bg: #eef2f7;
-  --input-border: #6f819a;
+  --input-bg: #ffffff;
+  --input-border: #7d8598;
 
   /* shadcn semantic variable aliases */
   --background: var(--page);
@@ -98,11 +98,11 @@
   --popover-foreground: var(--text);
   --primary: var(--accent);
   --primary-foreground: var(--accent-foreground);
-  --secondary: var(--surface-elevated);
+  --secondary: var(--surface);
   --secondary-foreground: var(--text);
   --muted: var(--surface);
   --muted-foreground: var(--text-muted);
-  --destructive: #b42318;
+  --destructive: var(--highlight);
   --destructive-foreground: #ffffff;
   --input: var(--input-border);
   --ring: var(--accent);
@@ -112,57 +112,57 @@
 .dark {
   color-scheme: dark;
 
-  --page: #0f1a2e;
-  --text: #eaf0f8;
-  --accent: #7ea2ff;
-  --accent-warm: #ffb93d;
+  --page: #0a0b10;
+  --surface: #14161f;
+  --surface-elevated: #14161f;
+  --text: #eceef4;
+  --text-muted: #a9afbf;
+  --accent: #7aa5ff;
+  --accent-foreground: #0a0b10;
+  --highlight: #ff7a55;
+  --accent-warm: #ffd23f;
 
-  --surface: #16233c;
-  --surface-elevated: #1c2d4a;
-  --text-muted: #9eb0c9;
-  --border: #2c3f61;
-  --accent-foreground: #0f1a2e;
+  --border: #2a2e3f;
 
   /* Glass tokens */
-  --glass-fallback: #16233c;
-  --glass-fill: rgba(22, 35, 60, 0.86);
-  --glass-edge: rgba(234, 240, 248, 0.14);
-  --glass-edge-highlight: rgba(234, 240, 248, 0.24);
-  --glass-outer-border: rgba(234, 240, 248, 0.18);
+  --glass-fallback: #14161f;
+  --glass-fill: rgba(20, 22, 31, 0.92);
+  --glass-edge: rgba(236, 238, 244, 0.14);
+  --glass-edge-highlight: rgba(236, 238, 244, 0.22);
+  --glass-outer-border: #484e63;
   --glass-shadow:
-    0 24px 58px -18px rgba(2, 6, 16, 0.76),
-    0 8px 22px -8px rgba(2, 6, 16, 0.52);
-  --glass-scrim: rgba(4, 9, 20, 0.64);
+    0 22px 52px -18px rgba(0, 0, 0, 0.72),
+    0 6px 18px -6px rgba(0, 0, 0, 0.5);
+  --glass-scrim: rgba(0, 0, 0, 0.68);
+  --record-shadow: 0 14px 32px -8px rgba(255, 210, 63, 0.45);
 
-  /* Neumorphism tokens */
-  --neu-surface: #0f1a2e;
-  --neu-surface-quiet: #132038;
-  --neu-light: rgba(38, 60, 99, 0.62);
-  --neu-dark: rgba(4, 8, 18, 0.8);
-  --neu-border: #556e94;
-  --neu-accent-border: #a8c2ff;
+  /* Neumorphism tokens (clear 1px border + paired soft shadows + pressed :active state) */
+  --neu-surface: #0a0b10;
+  --neu-surface-quiet: #14161f;
+  --neu-border: #626b87;
+  --neu-accent-border: #b3ccff;
   --neu-shadow-raised:
-    -5px -5px 12px var(--neu-light),
-    5px 5px 12px var(--neu-dark);
+    -3px -3px 8px rgba(42, 48, 68, 0.42),
+    4px 4px 10px rgba(0, 0, 0, 0.75);
   --neu-shadow-pressed:
-    inset 3px 3px 8px rgba(3, 7, 16, 0.88),
-    inset -3px -3px 7px rgba(42, 66, 108, 0.5);
+    inset 2px 2px 7px rgba(0, 0, 0, 0.85),
+    inset -2px -2px 5px rgba(48, 55, 78, 0.45);
   --neu-primary-shadow-raised:
-    -4px -4px 10px rgba(38, 60, 99, 0.52),
-    5px 5px 16px rgba(3, 7, 16, 0.8);
+    -3px -3px 8px rgba(42, 48, 68, 0.36),
+    4px 4px 14px rgba(0, 0, 0, 0.78);
   --neu-primary-shadow-pressed:
-    inset 3px 3px 8px rgba(15, 26, 46, 0.45),
-    inset -2px -2px 6px rgba(215, 228, 255, 0.48);
+    inset 2px 3px 7px rgba(10, 11, 16, 0.48),
+    inset -2px -2px 5px rgba(220, 234, 255, 0.48);
   --neu-track-shadow:
-    inset 3px 3px 7px rgba(3, 7, 16, 0.78),
-    inset -3px -3px 7px rgba(42, 66, 108, 0.44);
+    inset 2px 2px 6px rgba(0, 0, 0, 0.8),
+    inset -2px -2px 5px rgba(48, 55, 78, 0.4);
 
   /* Input tokens */
-  --input-bg: #132038;
-  --input-border: #556e94;
+  --input-bg: #14161f;
+  --input-border: #626b87;
 
-  --destructive: #f97066;
-  --destructive-foreground: #0f1a2e;
+  --destructive: var(--highlight);
+  --destructive-foreground: #0a0b10;
 }
 
 @theme inline {
@@ -173,6 +173,7 @@
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
+  --color-highlight: var(--highlight);
   --color-accent-warm: var(--accent-warm);
 
   --color-background: var(--background);
@@ -256,16 +257,16 @@
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .material-glass {
       background-color: var(--glass-fill);
-      -webkit-backdrop-filter: blur(20px) saturate(1.35);
-      backdrop-filter: blur(20px) saturate(1.35);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
     }
   }
 
   /*
-   * Neumorphism material: strictly for physical controls (buttons, theme
-   * toggle, filter switches). Written motion reason: box-shadow swaps
-   * instantaneously on :active (never transitioned) so only transform and
-   * opacity animate.
+   * Neumorphism material: physical controls only (buttons, toggles, switches).
+   * Written motion reason: box-shadow swaps instantaneously on :active (never
+   * transitioned) so only transform and opacity animate; paired with a clear
+   * 1px border for visibility on flat calm backgrounds.
    */
   .material-neu {
     border-radius: var(--radius-control);
@@ -343,6 +344,20 @@
   .kit-input:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+  }
+
+  html[data-motion="paused"] .material-neu,
+  html[data-motion="paused"] .material-neu-primary,
+  html[data-motion="paused"] * {
+    transition-duration: 0ms !important;
+  }
+
+  html[data-motion="paused"] .material-neu:active:not(:disabled),
+  html[data-motion="paused"] .material-neu[data-pressed="true"]:not(:disabled),
+  html[data-motion="paused"] .material-neu[aria-checked="true"]:not(:disabled),
+  html[data-motion="paused"] .material-neu-primary:active:not(:disabled),
+  html[data-motion="paused"] .material-neu-primary[data-pressed="true"]:not(:disabled) {
+    transform: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@ import { ArrowUpRight, Check, Copy, Download, Mail } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { content } from '@/content';
+import { isMotionReduced, useMotionPreference } from '@/hooks/useMotionPreference';
 import { resolvePublicUrl } from '@/lib/assetUrl';
 import { cn } from '@/lib/utils';
 
@@ -37,35 +38,15 @@ async function writeToClipboard(text: string): Promise<boolean> {
 }
 
 export function ContactSection() {
+  const { reduced: reducedMotion } = useMotionPreference();
   const sectionRef = useRef<HTMLElement>(null);
   const sealRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
 
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-      : false,
-  );
-  // Start open under reduced motion so all links are immediately visible with no flap animation.
-  const [opened, setOpened] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-      : false,
-  );
+  const [opened, setOpened] = useState<boolean>(() => isMotionReduced());
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!mq) return;
-    const onChange = (event: MediaQueryListEvent) => {
-      setReducedMotion(event.matches);
-      if (event.matches) setOpened(true);
-    };
-    mq.addEventListener('change', onChange);
-    return () => {
-      mq.removeEventListener('change', onChange);
-    };
-  }, []);
+  const showOpen = reducedMotion || opened;
 
   useEffect(() => {
     return () => {
@@ -82,10 +63,10 @@ export function ContactSection() {
       const seal = sealRef.current;
       if (!section || !seal) return;
 
-      // Warm data record drops onto the envelope seal as #contact scrolls in.
+      // Larger warm data record drop onto the envelope seal as #contact scrolls in.
       gsap.fromTo(
         seal,
-        { y: -56, rotation: -10, scale: 0.92 },
+        { y: -96, rotation: -18, scale: 0.88 },
         {
           y: 0,
           rotation: 0,
@@ -93,7 +74,7 @@ export function ContactSection() {
           ease: 'power2.out',
           scrollTrigger: {
             trigger: section,
-            start: 'top 80%',
+            start: 'top 86%',
             end: 'top 42%',
             scrub: 0.45,
           },
@@ -141,15 +122,15 @@ export function ContactSection() {
 
         {/* Envelope container (pure transform + opacity, zero contact form) */}
         <div className="relative mx-auto w-full pt-8">
-          {/* Warm data record landing as the envelope seal */}
+          {/* Decorative yellow data record landing as the envelope seal */}
           <div className="pointer-events-none absolute top-0 left-1/2 z-30 -translate-x-1/2">
             <div
               ref={sealRef}
               aria-hidden="true"
-              className="flex h-8 w-20 items-center justify-between rounded-full border border-foreground/20 bg-accent-warm px-3 shadow-[0_12px_28px_-10px_rgba(242,163,27,0.5)] will-change-transform"
+              className="flex h-9 w-20 items-center justify-between rounded-full border-2 border-foreground bg-accent-warm px-3 shadow-[var(--record-shadow)] will-change-transform"
             >
-              <span className="size-2 rounded-full bg-page/90" />
-              <span className="h-[3px] w-6 rounded-full bg-page/75" />
+              <span className="size-2.5 rounded-full bg-page" />
+              <span className="h-[4px] w-6 rounded-full bg-page" />
             </div>
           </div>
 
@@ -161,11 +142,11 @@ export function ContactSection() {
             <div
               aria-hidden="true"
               className={cn(
-                'pointer-events-none h-16 w-full origin-top border-b border-border bg-surface-elevated transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                opened && 'opacity-65',
+                'pointer-events-none h-16 w-full origin-top border-b-2 border-accent bg-page transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                showOpen && 'opacity-70',
               )}
               style={{
-                transform: opened ? 'rotateX(-165deg)' : 'rotateX(0deg)',
+                transform: showOpen ? 'rotateX(-165deg)' : 'rotateX(0deg)',
                 transformStyle: 'preserve-3d',
               }}
             />
@@ -174,7 +155,7 @@ export function ContactSection() {
             <div
               className={cn(
                 'relative z-10 space-y-6 p-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:p-8',
-                opened ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-85',
+                showOpen ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-85',
               )}
             >
               {/* Email row with Copy + "Copied" confirmation */}
@@ -244,11 +225,11 @@ export function ContactSection() {
                 <div className="pt-1">
                   <button
                     type="button"
-                    aria-expanded={opened}
+                    aria-expanded={showOpen}
                     onClick={() => setOpened((current) => !current)}
                     className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
                   >
-                    {opened
+                    {showOpen
                       ? content.contact.closeEnvelopeLabel
                       : content.contact.openEnvelopeLabel}
                   </button>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
 import { GlassSurface } from '@/components/GlassSurface';
+import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
+import { cn } from '@/lib/utils';
 
 export interface DockItemData {
   id: string;
@@ -101,7 +102,6 @@ export function Dock({
     const rail = railRef.current;
     if (!rail) return;
 
-    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const pointerQuery = window.matchMedia?.('(hover: hover) and (pointer: fine)');
     const states = new Map<number, MotionState>();
     const pointer = { x: 0, y: 0, inside: false };
@@ -153,7 +153,7 @@ export function Dock({
 
     const tick = (now: number) => {
       raf = 0;
-      if (!alive || document.hidden || motionQuery?.matches) {
+      if (!alive || document.hidden || isMotionReduced()) {
         applyRest();
         return;
       }
@@ -226,14 +226,14 @@ export function Dock({
     };
 
     const wake = () => {
-      if (raf || !alive || document.hidden || motionQuery?.matches) return;
+      if (raf || !alive || document.hidden || isMotionReduced()) return;
       last = performance.now();
       raf = requestAnimationFrame(tick);
     };
 
     wakeRef.current = wake;
     hopRef.current = (index: number) => {
-      if (motionQuery?.matches || document.hidden) return;
+      if (isMotionReduced() || document.hidden) return;
       const state = getState(index);
       if (state.hopping) return;
       const height = settingsRef.current.base * HOP_SCALE;
@@ -280,16 +280,15 @@ export function Dock({
       }
     };
 
-    const onMotionChange = (event: MediaQueryListEvent) => {
-      if (event.matches) applyRest();
-    };
+    const unsubscribeMotion = subscribeMotionChange(() => {
+      if (isMotionReduced()) applyRest();
+    });
 
     rail.addEventListener('pointermove', onPointerMove);
     rail.addEventListener('pointerleave', onPointerLeave);
     rail.addEventListener('focusin', onFocusIn);
     rail.addEventListener('focusout', onFocusOut);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    motionQuery?.addEventListener('change', onMotionChange);
 
     return () => {
       alive = false;
@@ -301,7 +300,7 @@ export function Dock({
       rail.removeEventListener('focusin', onFocusIn);
       rail.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      motionQuery?.removeEventListener('change', onMotionChange);
+      unsubscribeMotion();
     };
   }, []);
 
@@ -343,7 +342,7 @@ export function Dock({
             );
 
             const sharedClassName =
-              'group relative m-0 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent]';
+              'group relative m-0 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent] sm:size-11';
 
             const inner = (
               <>
@@ -379,7 +378,6 @@ export function Dock({
                   aria-current={item.active ? 'page' : undefined}
                   onPointerDown={(event) => handlePress(index, event)}
                   onClick={item.onClick}
-                  style={{ width: `${baseItemSize}px`, height: `${baseItemSize}px` }}
                   className={sharedClassName}
                 >
                   {inner}
@@ -398,7 +396,6 @@ export function Dock({
                 aria-current={item.active ? 'page' : undefined}
                 onPointerDown={(event) => handlePress(index, event)}
                 onClick={item.onClick}
-                style={{ width: `${baseItemSize}px`, height: `${baseItemSize}px` }}
                 className={sharedClassName}
               >
                 {inner}
@@ -410,7 +407,7 @@ export function Dock({
         {trailing ? (
           <>
             <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-border" />
-            <div className="flex shrink-0 items-center">{trailing}</div>
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">{trailing}</div>
           </>
         ) : null}
       </GlassSurface>

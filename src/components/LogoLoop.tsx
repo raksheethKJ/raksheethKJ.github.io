@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
 export interface LogoItem {
@@ -32,21 +33,7 @@ export function LogoLoop({
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLUListElement>(null);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-      : false,
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!mq) return;
-    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
-    mq.addEventListener('change', onChange);
-    return () => {
-      mq.removeEventListener('change', onChange);
-    };
-  }, []);
+  const { reduced: reducedMotion } = useMotionPreference();
 
   useEffect(() => {
     if (reducedMotion) return;

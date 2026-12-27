@@ -3,17 +3,18 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useRef } from 'react';
 import { content } from '@/content';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export function EducationSection() {
+  const { reduced } = useMotionPreference();
   const sectionRef = useRef<HTMLElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const progressLineRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       if (reduced) return;
 
       const timeline = timelineRef.current;
@@ -39,7 +40,7 @@ export function EducationSection() {
       const stops = timeline.querySelectorAll<HTMLElement>('[data-timeline-stop]');
       gsap.fromTo(
         stops,
-        { scale: 0.72, opacity: 0.45 },
+        { scale: 0.65, opacity: 0.35 },
         {
           scale: 1,
           opacity: 1,
@@ -47,14 +48,14 @@ export function EducationSection() {
           stagger: 0.4,
           scrollTrigger: {
             trigger: timeline,
-            start: 'top 76%',
-            end: 'bottom 60%',
+            start: 'top 80%',
+            end: 'bottom 66%',
             scrub: 0.45,
           },
         },
       );
     },
-    { scope: sectionRef },
+    { scope: sectionRef, dependencies: [reduced] },
   );
 
   return (
@@ -68,28 +69,34 @@ export function EducationSection() {
           {content.sections.educationHeading}
         </h2>
 
-        <div ref={timelineRef} className="relative pl-10 sm:pl-14">
-          {/* Static muted track */}
+        <div ref={timelineRef} className="relative pl-12 sm:pl-16">
+          {/* Static track */}
           <div
             aria-hidden="true"
-            className="absolute top-2 bottom-2 left-3 w-[2px] rounded-full bg-border sm:left-4"
+            className="absolute top-2 bottom-2 left-3 w-1 rounded-full bg-border sm:left-4"
           />
-          {/* Scroll-drawn accent line (defaults to full height if JS fails) */}
+          {/* Scroll-drawn thicker accent line (defaults to full height if JS fails) */}
           <div
             ref={progressLineRef}
             aria-hidden="true"
-            className="absolute top-2 bottom-2 left-3 w-[2px] origin-top rounded-full bg-accent will-change-transform sm:left-4"
+            className="absolute top-2 bottom-2 left-3 w-1 origin-top rounded-full bg-accent will-change-transform sm:left-4"
           />
 
           <ol className="flex flex-col gap-14">
-            {content.education.map((item) => (
+            {content.education.map((item, idx) => (
               <li key={item.qualification} className="relative">
                 <span
                   data-timeline-stop
                   aria-hidden="true"
-                  className="absolute top-2 -left-[2.15rem] flex size-4 items-center justify-center rounded-full border-2 border-accent bg-page sm:-left-[2.9rem]"
+                  className="absolute top-1.5 -left-[2.7rem] flex size-5 items-center justify-center rounded-full border-[3px] border-accent bg-surface sm:-left-[3.45rem]"
                 >
-                  <span className="size-1.5 rounded-full bg-accent" />
+                  <span
+                    className={
+                      idx === 0
+                        ? 'size-2 rounded-full bg-highlight'
+                        : 'size-2 rounded-full bg-accent'
+                    }
+                  />
                 </span>
 
                 <div className="space-y-2 border-b border-border pb-8">

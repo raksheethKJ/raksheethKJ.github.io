@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
 export interface ArchedTiltFrameProps {
@@ -20,7 +21,6 @@ export function ArchedTiltFrame({
     const frame = frameRef.current;
     if (!outer || !frame) return;
 
-    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const pointerQuery = window.matchMedia?.('(hover: hover) and (pointer: fine)');
 
     const target = { rx: 0, ry: 0, scale: 1 };
@@ -47,7 +47,7 @@ export function ArchedTiltFrame({
 
     const tick = () => {
       raf = 0;
-      if (document.hidden || motionQuery?.matches) {
+      if (document.hidden || isMotionReduced()) {
         resetImmediate();
         return;
       }
@@ -74,7 +74,7 @@ export function ArchedTiltFrame({
     };
 
     const wake = () => {
-      if (!raf && !document.hidden && !motionQuery?.matches && pointerQuery?.matches) {
+      if (!raf && !document.hidden && !isMotionReduced() && pointerQuery?.matches) {
         raf = requestAnimationFrame(tick);
       }
     };
@@ -83,7 +83,7 @@ export function ArchedTiltFrame({
       if (
         event.pointerType === 'touch' ||
         document.hidden ||
-        motionQuery?.matches ||
+        isMotionReduced() ||
         !pointerQuery?.matches
       ) {
         return;
@@ -109,21 +109,20 @@ export function ArchedTiltFrame({
       if (document.hidden) resetImmediate();
     };
 
-    const onMotionChange = (event: MediaQueryListEvent) => {
-      if (event.matches) resetImmediate();
-    };
+    const unsubscribeMotion = subscribeMotionChange(() => {
+      if (isMotionReduced()) resetImmediate();
+    });
 
     outer.addEventListener('pointermove', onPointerMove, { passive: true });
     outer.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    motionQuery?.addEventListener('change', onMotionChange);
 
     return () => {
       cancelAnimationFrame(raf);
       outer.removeEventListener('pointermove', onPointerMove);
       outer.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      motionQuery?.removeEventListener('change', onMotionChange);
+      unsubscribeMotion();
     };
   }, [maxTiltDeg]);
 

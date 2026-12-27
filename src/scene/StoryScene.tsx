@@ -88,7 +88,6 @@ export function StoryScene({
   const baselineMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const cardTrimMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const bgColorRef = useRef<THREE.Color>(null);
-  const fogRef = useRef<THREE.Fog>(null);
   const gateGroupRef = useRef<THREE.Group>(null);
   const shelvesGroupRef = useRef<THREE.Group>(null);
   const baselineMeshRef = useRef<THREE.Mesh>(null);
@@ -103,17 +102,16 @@ export function StoryScene({
   const tmpTarget = useMemo(() => new THREE.Vector3(), []);
   const tmpOffset = useMemo(() => new THREE.Vector3(), []);
 
-  // Shared procedural rounded-box geometries (disposed cleanly on unmount).
+  // Shared procedural rounded-box geometries (thicker structural bars for crisp visibility).
   const unitGeometry = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 3, 0.08), []);
-  const gateGlassGeo = useMemo(() => new RoundedBoxGeometry(0.1, 2.6, 2.9, 2, 0.03), []);
-  const gateBarGeo = useMemo(() => new RoundedBoxGeometry(0.16, 0.1, 3.05, 2, 0.02), []);
-  const shelfGeo = useMemo(() => new RoundedBoxGeometry(4.15, 0.09, 1.1, 2, 0.03), []);
-  const baselineGeo = useMemo(() => new RoundedBoxGeometry(5.1, 0.06, 1.0, 2, 0.02), []);
-  const trimGeo = useMemo(() => new RoundedBoxGeometry(0.55, 0.16, 0.08, 2, 0.04), []);
+  const gateGlassGeo = useMemo(() => new RoundedBoxGeometry(0.14, 2.75, 3.05, 2, 0.03), []);
+  const gateBarGeo = useMemo(() => new RoundedBoxGeometry(0.24, 0.16, 3.2, 2, 0.03), []);
+  const shelfGeo = useMemo(() => new RoundedBoxGeometry(4.25, 0.15, 1.15, 2, 0.04), []);
+  const baselineGeo = useMemo(() => new RoundedBoxGeometry(5.2, 0.12, 1.05, 2, 0.03), []);
+  const trimGeo = useMemo(() => new RoundedBoxGeometry(0.68, 0.2, 0.1, 2, 0.05), []);
 
   const targetColorsRef = useRef({
     bg: new THREE.Color(initialPalette.background),
-    fog: new THREE.Color(initialPalette.fog),
     tileValid: new THREE.Color(initialPalette.tileValid),
     tileAlt: new THREE.Color(initialPalette.tileAlt),
     tileBad: new THREE.Color(initialPalette.tileBad),
@@ -130,14 +128,17 @@ export function StoryScene({
     keyLight: new THREE.Color(initialPalette.keyLight),
     fillLight: new THREE.Color(initialPalette.fillLight),
   });
-  const particleTargetRef = useRef(new THREE.Color(initialPalette.particle));
+  const particleColorsRef = useRef({
+    primary: initialPalette.particlePrimary,
+    secondary: initialPalette.particleSecondary,
+    highlight: initialPalette.particleHighlight,
+  });
 
   useEffect(() => {
     themeRef.current = theme;
     const p = STORY_PALETTES[theme];
     const t = targetColorsRef.current;
     t.bg.set(p.background);
-    t.fog.set(p.fog);
     t.tileValid.set(p.tileValid);
     t.tileAlt.set(p.tileAlt);
     t.tileBad.set(p.tileBad);
@@ -153,7 +154,11 @@ export function StoryScene({
     t.ambientLight.set(p.ambientLight);
     t.keyLight.set(p.keyLight);
     t.fillLight.set(p.fillLight);
-    particleTargetRef.current.set(p.particle);
+    particleColorsRef.current = {
+      primary: p.particlePrimary,
+      secondary: p.particleSecondary,
+      highlight: p.particleHighlight,
+    };
     invalidate();
   }, [theme, invalidate]);
 
@@ -197,7 +202,6 @@ export function StoryScene({
 
     const tc = targetColorsRef.current;
     bgColorRef.current?.lerp(tc.bg, lerpFactor);
-    fogRef.current?.color.lerp(tc.fog, lerpFactor);
     ambientRef.current?.color.lerp(tc.ambientLight, lerpFactor);
     keyRef.current?.color.lerp(tc.keyLight, lerpFactor);
     fillRef.current?.color.lerp(tc.fillLight, lerpFactor);
@@ -216,8 +220,8 @@ export function StoryScene({
     const pullback = aspect < 0.85 ? 1.38 : aspect < 1.1 ? 1.16 : 1.0;
     tmpOffset.copy(tmpPos).sub(tmpTarget).multiplyScalar(pullback);
     state.camera.position.copy(tmpTarget).add(tmpOffset);
-    state.camera.position.x += pointerRef.current.x * 0.14;
-    state.camera.position.y += -pointerRef.current.y * 0.09;
+    state.camera.position.x += pointerRef.current.x * 0.28;
+    state.camera.position.y += -pointerRef.current.y * 0.18;
     state.camera.lookAt(tmpTarget);
 
     // Phase weights:
@@ -237,7 +241,7 @@ export function StoryScene({
       rangeProgress(p, 0.14, 0.22) * (1 - rangeProgress(p, 0.36, 0.44));
     if (gateGlassMatRef.current) {
       gateGlassMatRef.current.opacity =
-        gateOpacity * (themeRef.current === 'dark' ? 0.28 : 0.34);
+        gateOpacity * (themeRef.current === 'dark' ? 0.34 : 0.28);
     }
     if (gateFrameTopMatRef.current) {
       gateFrameTopMatRef.current.opacity = gateOpacity * 0.82;
@@ -391,25 +395,24 @@ export function StoryScene({
   return (
     <>
       <color ref={bgColorRef} attach="background" args={[initialPalette.background]} />
-      <fog ref={fogRef} attach="fog" args={[initialPalette.fog, 10.5, 22]} />
 
-      <ambientLight ref={ambientRef} intensity={0.95} color={initialPalette.ambientLight} />
+      <ambientLight ref={ambientRef} intensity={0.98} color={initialPalette.ambientLight} />
       <directionalLight
         ref={keyRef}
         position={[4.5, 6.5, 5.5]}
-        intensity={1.15}
+        intensity={1.2}
         color={initialPalette.keyLight}
       />
       <directionalLight
         ref={fillRef}
         position={[-5, 2.5, 4]}
-        intensity={0.45}
+        intensity={0.5}
         color={initialPalette.fillLight}
       />
 
       <StoryParticles
         count={particleCount}
-        targetColorRef={particleTargetRef}
+        targetColorsRef={particleColorsRef}
         pointerRef={pointerRef}
       />
 

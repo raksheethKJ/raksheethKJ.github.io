@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
 
 export type ClickSparkShape = 'line' | 'streak' | 'dot' | 'star';
 
@@ -107,7 +108,7 @@ const resolveCssColor = (root: HTMLElement, raw: string): string => {
   const varMatch = /^var\(\s*(--[^,\s)]+)(?:\s*,\s*([^)]+))?\s*\)$/.exec(raw.trim());
   if (!varMatch) return raw;
   const value = getComputedStyle(root).getPropertyValue(varMatch[1]).trim();
-  return value || varMatch[2]?.trim() || '#2457e6';
+  return value || varMatch[2]?.trim() || '#1f4fe0';
 };
 
 const starPath = (
@@ -222,7 +223,6 @@ export const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(function
     const sparkLayer = layerRef.current;
     if (!root || !sparkLayer) return;
 
-    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const bursts: Burst[] = [];
     let raf = 0;
     let lastPress = { time: -1e9, x: 0, y: 0 };
@@ -376,7 +376,7 @@ export const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(function
 
     const frame = (now: number) => {
       raf = 0;
-      if (document.hidden || motionQuery?.matches) {
+      if (document.hidden || isMotionReduced()) {
         clearAll();
         return;
       }
@@ -406,8 +406,8 @@ export const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(function
 
     const spawn = (clientX: number, clientY: number) => {
       const s = settingsRef.current;
-      // Strict prefers-reduced-motion: emit zero particles or sparks.
-      if (s.disabled || document.hidden || motionQuery?.matches) return;
+      // Respect system reduced motion and Dock Pause motion toggle.
+      if (s.disabled || document.hidden || isMotionReduced()) return;
       const resolvedColors = s.colors.map((color) => resolveCssColor(root, color));
       const rect = root.getBoundingClientRect();
       const offset = Math.floor(Math.random() * resolvedColors.length);
@@ -508,14 +508,13 @@ export const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(function
       if (document.hidden) clearAll();
     };
 
-    const onMotionChange = (event: MediaQueryListEvent) => {
-      if (event.matches) clearAll();
-    };
+    const unsubscribeMotion = subscribeMotionChange(() => {
+      if (isMotionReduced()) clearAll();
+    });
 
     root.addEventListener('pointerdown', onPointerDown);
     root.addEventListener('click', onClick);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    motionQuery?.addEventListener('change', onMotionChange);
 
     engineRef.current = {
       spark: (x?: number, y?: number) => {
@@ -529,7 +528,7 @@ export const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(function
       root.removeEventListener('pointerdown', onPointerDown);
       root.removeEventListener('click', onClick);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      motionQuery?.removeEventListener('change', onMotionChange);
+      unsubscribeMotion();
       engineRef.current = null;
     };
   }, []);

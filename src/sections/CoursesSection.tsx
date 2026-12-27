@@ -1,13 +1,14 @@
 import { ArrowUpRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { content } from '@/content';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
 const FAN_REST = [
-  'lg:translate-x-10 lg:translate-y-4 lg:-rotate-6',
-  'lg:translate-x-3 lg:-translate-y-1 lg:-rotate-2',
-  'lg:-translate-x-3 lg:-translate-y-1 lg:rotate-2',
-  'lg:-translate-x-10 lg:translate-y-4 lg:rotate-6',
+  'lg:translate-x-14 lg:translate-y-6 lg:-rotate-10',
+  'lg:translate-x-5 lg:-translate-y-2 lg:-rotate-3',
+  'lg:-translate-x-5 lg:-translate-y-2 lg:rotate-3',
+  'lg:-translate-x-14 lg:translate-y-6 lg:rotate-10',
 ] as const;
 
 const FAN_OPEN = [
@@ -18,22 +19,8 @@ const FAN_OPEN = [
 ] as const;
 
 export function CoursesSection() {
+  const { reduced: reducedMotion } = useMotionPreference();
   const [fanned, setFanned] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-      : false,
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!mq) return;
-    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
-    mq.addEventListener('change', onChange);
-    return () => {
-      mq.removeEventListener('change', onChange);
-    };
-  }, []);
 
   const showOpen = reducedMotion || fanned;
 

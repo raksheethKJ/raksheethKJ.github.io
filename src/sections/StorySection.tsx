@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/Button';
 import { GlassSurface } from '@/components/GlassSurface';
 import { content } from '@/content';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { useTheme } from '@/hooks/useTheme';
 import { StoryFallback } from '@/scene/StoryFallback';
 import { getSceneIndex, type SceneIndex } from '@/scene/storyProgress';
@@ -44,6 +45,7 @@ function detectWebGLSupport(): boolean {
 
 export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps) {
   const { theme } = useTheme();
+  const { reduced: reducedMotion } = useMotionPreference();
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
@@ -52,11 +54,6 @@ export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps)
   const [activeScene, setActiveScene] = useState<SceneIndex>(0);
   const [webglFailed, setWebglFailed] = useState(false);
   const [webglSupported] = useState<boolean>(detectWebGLSupport);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-      : false,
-  );
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false,
   );
@@ -72,19 +69,15 @@ export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps)
   }, []);
 
   useEffect(() => {
-    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const mobileQuery = window.matchMedia?.('(max-width: 767px)');
 
-    const onMotionChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
     const onMobileChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
     const onVisibilityChange = () => setTabVisible(!document.hidden);
 
-    motionQuery?.addEventListener('change', onMotionChange);
     mobileQuery?.addEventListener('change', onMobileChange);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
-      motionQuery?.removeEventListener('change', onMotionChange);
       mobileQuery?.removeEventListener('change', onMobileChange);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

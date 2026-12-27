@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { useCallback, useEffect, useRef } from 'react';
+import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,7 +40,6 @@ export function useSmoothScroll(enabled = true): SmoothScrollApi {
       return;
     }
 
-    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let lenis: Lenis | null = null;
     let tick: ((time: number) => void) | null = null;
     let cancelled = false;
@@ -59,7 +59,7 @@ export function useSmoothScroll(enabled = true): SmoothScrollApi {
 
     const setupLenis = () => {
       teardownLenis();
-      if (motionQuery?.matches) {
+      if (isMotionReduced()) {
         return;
       }
       const instance = new Lenis({
@@ -83,11 +83,10 @@ export function useSmoothScroll(enabled = true): SmoothScrollApi {
 
     setupLenis();
 
-    const onMotionChange = () => {
+    const unsubscribeMotion = subscribeMotionChange(() => {
       setupLenis();
       ScrollTrigger.refresh();
-    };
-    motionQuery?.addEventListener('change', onMotionChange);
+    });
 
     let orientTimer = 0;
     const onOrientationChange = () => {
@@ -118,7 +117,7 @@ export function useSmoothScroll(enabled = true): SmoothScrollApi {
       cancelled = true;
       if (orientTimer) window.clearTimeout(orientTimer);
       window.removeEventListener('orientationchange', onOrientationChange);
-      motionQuery?.removeEventListener('change', onMotionChange);
+      unsubscribeMotion();
       teardownLenis();
     };
   }, [enabled]);
@@ -133,8 +132,7 @@ export function useSmoothScroll(enabled = true): SmoothScrollApi {
       window.history.pushState(null, '', nextHash);
     }
 
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    if (!reduced && lenisRef.current) {
+    if (!isMotionReduced() && lenisRef.current) {
       lenisRef.current.scrollTo(target, { offset: 0, duration: 0.9 });
     } else {
       target.scrollIntoView({ behavior: 'auto', block: 'start' });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
 
 export type MagnetAxis = 'both' | 'x' | 'y';
 
@@ -181,8 +182,7 @@ export function Magnet({
     const inner = innerRef.current;
     if (!wrapper || !inner) return undefined;
 
-    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const reduceRef = { current: motionQuery?.matches ?? false };
+    const reduceRef = { current: isMotionReduced() };
     const current: Motion = { x: 0, y: 0, tiltX: 0, tiltY: 0, scale: 1 };
     const velocity: Motion = { x: 0, y: 0, tiltX: 0, tiltY: 0, scale: 0 };
     let active = false;
@@ -312,17 +312,17 @@ export function Magnet({
       }
     };
 
-    const onMotionChange = (event: MediaQueryListEvent) => {
-      reduceRef.current = event.matches;
-      if (event.matches) resetImmediate();
+    const unsubscribeMotion = subscribeMotionChange(() => {
+      const reduced = isMotionReduced();
+      reduceRef.current = reduced;
+      if (reduced) resetImmediate();
       else arbitrate();
-    };
+    });
 
     const entry: Entry = { wrapper, settings: settingsRef, reduce: reduceRef, wake, active: false };
     registry.add(entry);
     if (!detach) detach = attach();
     document.addEventListener('visibilitychange', onVisibilityChange);
-    motionQuery?.addEventListener('change', onMotionChange);
     wakeRef.current = () => {
       arbitrate();
       wake();
@@ -331,7 +331,7 @@ export function Magnet({
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      motionQuery?.removeEventListener('change', onMotionChange);
+      unsubscribeMotion();
       wakeRef.current = null;
       registry.delete(entry);
       if (field.owner === entry) field.owner = null;

@@ -45,6 +45,8 @@ export interface CourseItem {
 export interface SiteUiCopy {
   themeToggleToLight: string;
   themeToggleToDark: string;
+  motionPauseLabel: string;
+  motionResumeLabel: string;
   backHomeLink: string;
   closeLabel: string;
   backToTopLabel: string;
@@ -231,6 +233,8 @@ export const content: SiteContent = {
   ui: {
     themeToggleToLight: 'Switch to light theme',
     themeToggleToDark: 'Switch to dark theme',
+    motionPauseLabel: 'Pause motion',
+    motionResumeLabel: 'Resume motion',
     backHomeLink: 'Back to home',
     closeLabel: 'Close',
     backToTopLabel: 'Back to top',

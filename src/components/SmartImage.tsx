@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { resolveImageUrl } from '@/lib/assetUrl';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { resolveImageCandidates } from '@/lib/assetUrl';
 
 export interface SmartImageProps {
   name: string;
@@ -26,19 +26,37 @@ export function SmartImage({
   loading = 'lazy',
   decoding = 'async',
 }: SmartImageProps) {
-  const { cleanName, src } = resolveImageUrl(name);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const { baseName, candidates } = useMemo(() => resolveImageCandidates(name), [name]);
+  const [attempt, setAttempt] = useState<{ baseName: string; index: number }>({
+    baseName,
+    index: 0,
+  });
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const isMissing = failedSrc === src;
+
+  const attemptIndex = attempt.baseName === baseName ? attempt.index : 0;
+  const currentSrc = candidates[attemptIndex];
+  const isMissing = attemptIndex >= candidates.length;
   const resolvedAspectRatio = aspectRatio ?? `${width} / ${height}`;
   const sizeLabel = `${width} × ${height}`;
 
+  const advance = () => {
+    setAttempt((prev) => {
+      const idx = prev.baseName === baseName ? prev.index : 0;
+      if (idx >= candidates.length) return prev;
+      return { baseName, index: idx + 1 };
+    });
+  };
+
   useEffect(() => {
     const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth === 0) {
-      setFailedSrc(src);
+    if (!isMissing && img && img.complete && img.naturalWidth === 0) {
+      setAttempt((prev) => {
+        const idx = prev.baseName === baseName ? prev.index : 0;
+        if (idx >= candidates.length) return prev;
+        return { baseName, index: idx + 1 };
+      });
     }
-  }, [src]);
+  }, [baseName, candidates.length, currentSrc, isMissing]);
 
   const containerClasses = [
     'relative w-full overflow-hidden border border-border bg-surface text-foreground',
@@ -69,28 +87,28 @@ export function SmartImage({
             className="h-7 w-9 text-muted-foreground"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.25"
+            strokeWidth="1.5"
           >
             <rect x="1" y="1" width="34" height="26" />
             <line x1="1" y1="27" x2="35" y2="1" />
           </svg>
           <p className="max-w-full break-all font-mono text-sm font-medium text-foreground">
-            {cleanName}
+            {baseName}
           </p>
-          <p className="text-xs tabular-nums text-muted-foreground">
-            {sizeLabel}
+          <p className="text-xs text-muted-foreground">
+            .webp / .jpg / .png · <span className="tabular-nums">{sizeLabel}</span>
           </p>
         </div>
       ) : (
         <img
           ref={imgRef}
-          src={src}
+          src={currentSrc}
           alt={alt}
           width={width}
           height={height}
           loading={loading}
           decoding={decoding}
-          onError={() => setFailedSrc(src)}
+          onError={advance}
           className={imageClasses}
         />
       )}

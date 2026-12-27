@@ -6,6 +6,7 @@ import { useRef, type RefObject } from 'react';
 import { Button } from '@/components/Button';
 import { SmartImage } from '@/components/SmartImage';
 import { content, type Project } from '@/content';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -27,6 +28,7 @@ const PANEL_SURFACES = [
 ] as const;
 
 export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
+  const { reduced } = useMotionPreference();
   const sectionRef = useRef<HTMLElement>(null);
   const panelRefs = useRef<Array<HTMLElement | null>>([]);
   const triggerRef0 = useRef<HTMLButtonElement>(null);
@@ -36,7 +38,6 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
 
   useGSAP(
     () => {
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       if (reduced) return;
 
       const panels = panelRefs.current.filter((el): el is HTMLElement => el !== null);
@@ -45,9 +46,9 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
         const nextPanel = panels[i + 1];
         // Transform + opacity only; driven by our existing ScrollTrigger + Lenis instance.
         gsap.to(covered, {
-          scale: 0.945,
-          y: -16,
-          opacity: 0.78,
+          scale: 0.91,
+          y: -28,
+          opacity: 0.65,
           ease: 'none',
           scrollTrigger: {
             trigger: nextPanel,
@@ -58,7 +59,7 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
         });
       }
     },
-    { scope: sectionRef },
+    { scope: sectionRef, dependencies: [reduced] },
   );
 
   return (
@@ -88,11 +89,18 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
               }}
               style={{ zIndex: index + 1 }}
               className={cn(
-                'relative rounded-[var(--radius-sheet)] border border-border p-6 shadow-[var(--glass-shadow)] will-change-transform sm:p-8 md:sticky md:p-10',
+                'relative overflow-hidden rounded-[var(--radius-sheet)] border border-border p-6 shadow-[var(--glass-shadow)] will-change-transform sm:p-8 md:sticky md:p-10',
                 STICKY_OFFSETS[index % STICKY_OFFSETS.length],
                 PANEL_SURFACES[index % PANEL_SURFACES.length],
               )}
             >
+              <div
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute inset-x-0 top-0 h-1',
+                  index === 1 ? 'bg-highlight' : index === 2 ? 'bg-accent-warm' : 'bg-accent',
+                )}
+              />
               <div
                 className={cn(
                   'grid items-center gap-8 md:gap-10',

@@ -28,22 +28,26 @@
     </script>
     <style>
       :root {
-        --page: #e6ebf2;
-        --text: #16202e;
-        --muted: #46556a;
-        --accent: #2457e6;
-        --accent-fg: #f4f7fc;
-        --accent-warm: #f2a31b;
-        --border: #1b45bd;
+        --page: #fafbff;
+        --text: #12141c;
+        --muted: #4a4f5e;
+        --accent: #1f4fe0;
+        --accent-fg: #ffffff;
+        --accent-warm: #f5b700;
+        --highlight: #c7361a;
+        --border: #173cb0;
+        --record-border: #12141c;
       }
       html.dark {
-        --page: #0f1a2e;
-        --text: #eaf0f8;
-        --muted: #9eb0c9;
-        --accent: #7ea2ff;
-        --accent-fg: #0f1a2e;
-        --accent-warm: #ffb93d;
-        --border: #a8c2ff;
+        --page: #0a0b10;
+        --text: #eceef4;
+        --muted: #a9afbf;
+        --accent: #7aa5ff;
+        --accent-fg: #0a0b10;
+        --accent-warm: #ffd23f;
+        --highlight: #ff7a55;
+        --border: #a8c4ff;
+        --record-border: #0a0b10;
       }
       * { box-sizing: border-box; }
       body {
@@ -68,7 +72,7 @@
         height: 28px;
         border-radius: 999px;
         background: var(--accent-warm);
-        border: 1px solid rgba(22, 32, 46, 0.2);
+        border: 1px solid var(--record-border);
         display: flex;
         align-items: center;
         justify-content: space-between;

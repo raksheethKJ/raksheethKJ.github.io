@@ -2,6 +2,7 @@ import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { SplitText as GSAPSplitText } from 'gsap/SplitText';
 import { useRef, type CSSProperties } from 'react';
+import { isMotionReduced } from '@/hooks/useMotionPreference';
 
 gsap.registerPlugin(GSAPSplitText, useGSAP);
 
@@ -52,8 +53,7 @@ export function SplitText({
       const el = ref.current;
       if (!el || !text) return;
 
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      if (reduced) {
+      if (isMotionReduced()) {
         onCompleteRef.current?.();
         return;
       }

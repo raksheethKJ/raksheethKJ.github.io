@@ -2,6 +2,7 @@ import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useMemo, useRef } from 'react';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -16,33 +17,31 @@ export interface ScrollRevealProps {
  * Lean replacement for @react-bits/ScrollReveal-TS-TW:
  * - Zero filter: blur() during or after reveal.
  * - Zero standalone scroll listener (driven solely by ScrollTrigger + Lenis).
- * - Uses useGSAP with scope for StrictMode cleanup.
- * - Hidden/dim start opacity is applied strictly inside JS so text stays fully
- *   readable if JS animation fails or prefers-reduced-motion is enabled.
+ * - Uses transform (y) and opacity only; readable if JS fails or motion paused.
  */
 export function ScrollReveal({
   text,
-  baseOpacity = 0.24,
+  baseOpacity = 0.18,
   className,
 }: ScrollRevealProps) {
   const containerRef = useRef<HTMLParagraphElement>(null);
+  const { reduced } = useMotionPreference();
   const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
 
   useGSAP(
     () => {
       const container = containerRef.current;
-      if (!container) return;
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      if (reduced) return;
+      if (!container || reduced) return;
 
       const wordEls = container.querySelectorAll<HTMLSpanElement>('[data-reveal-word]');
       if (wordEls.length === 0) return;
 
       gsap.fromTo(
         wordEls,
-        { opacity: baseOpacity },
+        { opacity: baseOpacity, y: 12 },
         {
           opacity: 1,
+          y: 0,
           ease: 'none',
           stagger: 0.08,
           scrollTrigger: {
@@ -54,7 +53,7 @@ export function ScrollReveal({
         },
       );
     },
-    { scope: containerRef, dependencies: [text, baseOpacity] },
+    { scope: containerRef, dependencies: [text, baseOpacity, reduced] },
   );
 
   return (

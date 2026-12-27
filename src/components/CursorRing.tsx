@@ -1,6 +1,7 @@
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { useRef } from 'react';
+import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
 
 gsap.registerPlugin(useGSAP);
 
@@ -16,17 +17,15 @@ export function CursorRing() {
       if (!ring) return;
 
       const pointerQuery = window.matchMedia?.('(hover: hover) and (pointer: fine)');
-      const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-
       const isEnabled = () =>
-        Boolean(pointerQuery?.matches) && !motionQuery?.matches && !document.hidden;
+        Boolean(pointerQuery?.matches) && !isMotionReduced() && !document.hidden;
 
       gsap.set(ring, { xPercent: -50, yPercent: -50, x: -100, y: -100, scale: 1, opacity: 0 });
 
-      const moveX = gsap.quickTo(ring, 'x', { duration: 0.24, ease: 'power3.out' });
-      const moveY = gsap.quickTo(ring, 'y', { duration: 0.24, ease: 'power3.out' });
-      const scaleTo = gsap.quickTo(ring, 'scale', { duration: 0.22, ease: 'power2.out' });
-      const opacityTo = gsap.quickTo(ring, 'opacity', { duration: 0.2, ease: 'power2.out' });
+      const moveX = gsap.quickTo(ring, 'x', { duration: 0.2, ease: 'power3.out' });
+      const moveY = gsap.quickTo(ring, 'y', { duration: 0.2, ease: 'power3.out' });
+      const scaleTo = gsap.quickTo(ring, 'scale', { duration: 0.2, ease: 'power2.out' });
+      const opacityTo = gsap.quickTo(ring, 'opacity', { duration: 0.18, ease: 'power2.out' });
 
       let visible = false;
       let expanded = false;
@@ -47,14 +46,14 @@ export function CursorRing() {
         moveY(event.clientY);
         if (!visible) {
           visible = true;
-          opacityTo(0.75);
+          opacityTo(0.9);
         }
         const target = event.target instanceof Element ? event.target : null;
         const overInteractive = Boolean(target?.closest(INTERACTIVE_SELECTOR));
         if (overInteractive !== expanded) {
           expanded = overInteractive;
-          scaleTo(overInteractive ? 1.65 : 1);
-          opacityTo(overInteractive ? 0.95 : 0.72);
+          scaleTo(overInteractive ? 1.85 : 1);
+          opacityTo(overInteractive ? 1 : 0.85);
         }
       };
 
@@ -62,22 +61,21 @@ export function CursorRing() {
       const onVisibilityChange = () => {
         if (document.hidden) hide();
       };
-      const onMotionChange = (event: MediaQueryListEvent) => {
-        if (event.matches) hide();
-      };
+      const unsubscribeMotion = subscribeMotionChange(() => {
+        if (isMotionReduced()) hide();
+      });
 
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
       window.addEventListener('blur', onLeave);
       document.addEventListener('visibilitychange', onVisibilityChange);
-      motionQuery?.addEventListener('change', onMotionChange);
 
       return () => {
         window.removeEventListener('pointermove', onPointerMove);
         document.documentElement.removeEventListener('pointerleave', onLeave);
         window.removeEventListener('blur', onLeave);
         document.removeEventListener('visibilitychange', onVisibilityChange);
-        motionQuery?.removeEventListener('change', onMotionChange);
+        unsubscribeMotion();
       };
     },
     { scope: scopeRef },
@@ -91,7 +89,7 @@ export function CursorRing() {
     >
       <div
         ref={ringRef}
-        className="pointer-events-none fixed top-0 left-0 size-8 rounded-full border-[1.5px] border-accent opacity-0"
+        className="pointer-events-none fixed top-0 left-0 size-8 rounded-full border-2 border-accent opacity-0"
       />
     </div>
   );

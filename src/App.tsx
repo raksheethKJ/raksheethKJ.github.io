@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Button } from '@/components/Button';
 import { CursorRing } from '@/components/CursorRing';
 import { Dock, type DockItemData } from '@/components/Dock';
+import { MotionToggle } from '@/components/MotionToggle';
 import { NotFoundView } from '@/components/NotFoundView';
 import { Sheet } from '@/components/Sheet';
 import { SmartImage } from '@/components/SmartImage';
@@ -124,7 +125,12 @@ function HomeScene() {
       <Dock
         items={dockItems}
         ariaLabel={content.hero.dockAriaLabel}
-        trailing={<ThemeToggle />}
+        trailing={
+          <>
+            <MotionToggle />
+            <ThemeToggle />
+          </>
+        }
       />
 
       <main>

@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/Button';
 import { GlassSurface } from '@/components/GlassSurface';
+import { isMotionReduced } from '@/hooks/useMotionPreference';
 
 gsap.registerPlugin(useGSAP);
 
@@ -153,7 +154,7 @@ export function Sheet({
       const body = bodyRef.current;
       if (!panel || !scrim || !body) return;
 
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      const reduced = isMotionReduced();
       const originEl = originRef?.current ?? previousFocusRef.current;
       const originRect = originEl?.getBoundingClientRect() ?? null;
 

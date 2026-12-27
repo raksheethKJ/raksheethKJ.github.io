@@ -7,7 +7,7 @@ DESIGN: Must feel hand-directed, not like a template. No purple-to-blue gradient
 MOTION AND STABILITY:
 - Animate only transform and opacity unless there is a written reason.
 - One smooth scroll instance (Lenis) driven by the GSAP ticker. No second scroll library or instance, including inside copied components.
-- One WebGL canvas for the whole site.
+- At most one heavy WebGL scene rendering at a time; every canvas pauses when offscreen or when the tab is hidden.
 - Every GSAP effect uses useGSAP with a scope so it cleans up under StrictMode.
 - Never keep per-frame or scroll values in React state. Use refs.
 - Content must be visible if JavaScript animation fails. Set hidden start states in JS, never permanently in CSS.

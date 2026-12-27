@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/Button';
 import { LogoLoop, type LogoItem } from '@/components/LogoLoop';
 import { content, type Project, type SkillGroup } from '@/content';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP);
@@ -58,14 +59,10 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
   const readoutRef = useRef<HTMLDivElement>(null);
   const projectBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  const { reduced: reducedMotion } = useMotionPreference();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
-  );
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-      : false,
   );
 
   const dragRef = useRef({
@@ -94,14 +91,10 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
 
   useEffect(() => {
     const desktopMq = window.matchMedia?.('(min-width: 768px)');
-    const motionMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const onDesktop = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    const onMotion = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     desktopMq?.addEventListener('change', onDesktop);
-    motionMq?.addEventListener('change', onMotion);
     return () => {
       desktopMq?.removeEventListener('change', onDesktop);
-      motionMq?.removeEventListener('change', onMotion);
     };
   }, []);
 
@@ -119,8 +112,8 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
 
     const positionNodes = () => {
       const rect = orbit.getBoundingClientRect();
-      const rx = Math.max(180, Math.min(340, rect.width * 0.4));
-      const ry = 88;
+      const rx = Math.max(190, Math.min(350, rect.width * 0.42));
+      const ry = 98;
       const count = groups.length;
       for (let i = 0; i < count; i += 1) {
         const node = nodeRefs.current[i];
@@ -150,7 +143,7 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
           dragRef.current.angle += dragRef.current.velocity * dt;
           dragRef.current.velocity *= Math.exp(-4.5 * dt);
         } else if (!hovered && !focused) {
-          dragRef.current.angle += dt * 0.14;
+          dragRef.current.angle += dt * 0.26;
         }
       }
 
@@ -224,8 +217,7 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
   // Lift items smoothly when switching category (transform + opacity only).
   useGSAP(
     () => {
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      if (reduced) return;
+      if (reducedMotion) return;
       const readout = readoutRef.current;
       if (!readout) return;
       const pills = readout.querySelectorAll<HTMLElement>('[data-skill-item]');
@@ -233,18 +225,18 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
 
       gsap.fromTo(
         pills,
-        { y: 12, opacity: 0 },
+        { y: 26, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.28,
-          stagger: 0.035,
+          duration: 0.34,
+          stagger: 0.04,
           ease: 'power2.out',
           clearProps: 'transform,opacity',
         },
       );
     },
-    { scope: readoutRef, dependencies: [selectedIndex] },
+    { scope: readoutRef, dependencies: [selectedIndex, reducedMotion] },
   );
 
   const handleOrbitPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -322,12 +314,13 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
             <ellipse
               cx="380"
               cy="110"
-              rx="310"
-              ry="88"
+              rx="320"
+              ry="96"
               fill="none"
-              stroke="var(--border)"
-              strokeWidth="1"
-              strokeDasharray="4 6"
+              stroke="var(--accent)"
+              strokeOpacity="0.45"
+              strokeWidth="2"
+              strokeDasharray="6 7"
             />
           </svg>
 
@@ -448,7 +441,7 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
       <LogoLoop
         items={marqueeItems}
         ariaLabel={content.sections.marqueeAriaLabel}
-        speedPxPerSec={32}
+        speedPxPerSec={46}
       />
     </section>
   );

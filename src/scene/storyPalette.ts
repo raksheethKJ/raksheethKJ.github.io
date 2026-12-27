@@ -2,7 +2,6 @@ import type { Theme } from '@/hooks/useTheme';
 
 export interface StoryPalette {
   background: string;
-  fog: string;
   tileValid: string;
   tileAlt: string;
   tileBad: string;
@@ -14,10 +13,13 @@ export interface StoryPalette {
   barBase: string;
   barAccent: string;
   accent: string;
+  highlight: string;
   warm: string;
   cardFace: string;
   cardTrim: string;
-  particle: string;
+  particlePrimary: string;
+  particleSecondary: string;
+  particleHighlight: string;
   ambientLight: string;
   keyLight: string;
   fillLight: string;
@@ -25,47 +27,51 @@ export interface StoryPalette {
 
 export const STORY_PALETTES: Record<Theme, StoryPalette> = {
   light: {
-    background: '#e6ebf2',
-    fog: '#e6ebf2',
-    tileValid: '#f3f6fb',
-    tileAlt: '#d4dceb',
-    tileBad: '#8a95a8',
-    gateGlass: '#dce8ff',
-    gateFrame: '#5f7390',
-    shelf: '#cbd5e4',
-    boxBody: '#eef2f7',
-    boxAccent: '#b8c9e5',
-    barBase: '#c7d2e4',
-    barAccent: '#2457e6',
-    accent: '#2457e6',
-    warm: '#f2a31b',
-    cardFace: '#f5f8fc',
-    cardTrim: '#2457e6',
-    particle: '#647996',
-    ambientLight: '#e8eef7',
-    keyLight: '#fff8ec',
-    fillLight: '#c8d8f5',
+    background: '#fafbff',
+    tileValid: '#ffffff',
+    tileAlt: '#d8e2ff',
+    tileBad: '#c7361a',
+    gateGlass: '#1f4fe0',
+    gateFrame: '#12141c',
+    shelf: '#4a4f5e',
+    boxBody: '#ffffff',
+    boxAccent: '#1f4fe0',
+    barBase: '#c8d6ff',
+    barAccent: '#1f4fe0',
+    accent: '#1f4fe0',
+    highlight: '#c7361a',
+    warm: '#f5b700',
+    cardFace: '#ffffff',
+    cardTrim: '#f5b700',
+    particlePrimary: '#1f4fe0',
+    particleSecondary: '#f5b700',
+    particleHighlight: '#c7361a',
+    ambientLight: '#ffffff',
+    keyLight: '#ffffff',
+    fillLight: '#dce6ff',
   },
   dark: {
-    background: '#0f1a2e',
-    fog: '#0f1a2e',
-    tileValid: '#1e3050',
-    tileAlt: '#263b61',
-    tileBad: '#46546c',
-    gateGlass: '#7ea2ff',
-    gateFrame: '#587199',
-    shelf: '#182844',
-    boxBody: '#1e3152',
-    boxAccent: '#2e4774',
-    barBase: '#273c63',
-    barAccent: '#7ea2ff',
-    accent: '#7ea2ff',
-    warm: '#ffb93d',
-    cardFace: '#162540',
-    cardTrim: '#7ea2ff',
-    particle: '#7d94b8',
-    ambientLight: '#3c527a',
-    keyLight: '#eaf0ff',
-    fillLight: '#4e6fa8',
+    background: '#0a0b10',
+    tileValid: '#202433',
+    tileAlt: '#2d3b66',
+    tileBad: '#ff7a55',
+    gateGlass: '#7aa5ff',
+    gateFrame: '#eceef4',
+    shelf: '#a9afbf',
+    boxBody: '#1e2230',
+    boxAccent: '#7aa5ff',
+    barBase: '#2d3b66',
+    barAccent: '#7aa5ff',
+    accent: '#7aa5ff',
+    highlight: '#ff7a55',
+    warm: '#ffd23f',
+    cardFace: '#14161f',
+    cardTrim: '#ffd23f',
+    particlePrimary: '#7aa5ff',
+    particleSecondary: '#ffd23f',
+    particleHighlight: '#ff7a55',
+    ambientLight: '#68718a',
+    keyLight: '#ffffff',
+    fillLight: '#5a78bd',
   },
 };
