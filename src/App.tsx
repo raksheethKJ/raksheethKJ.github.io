@@ -1,15 +1,29 @@
-import { Compass, FolderGit2, Layers, Mail, User } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  Compass,
+  FolderGit2,
+  Mail,
+  Sparkles,
+  User,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { Button } from '@/components/Button';
 import { CursorRing } from '@/components/CursorRing';
 import { Dock, type DockItemData } from '@/components/Dock';
 import { KitView } from '@/components/KitView';
+import { Sheet } from '@/components/Sheet';
+import { SmartImage } from '@/components/SmartImage';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { content } from '@/content';
+import { content, type Project } from '@/content';
 import { useSmoothScroll } from '@/hooks/useSmoothScroll';
+import { AboutSection } from '@/sections/AboutSection';
 import { HeroSection } from '@/sections/HeroSection';
+import { ProjectsSection } from '@/sections/ProjectsSection';
+import { SkillsSection } from '@/sections/SkillsSection';
 import { StorySection } from '@/sections/StorySection';
 
-type SectionId = 'hero' | 'story' | 'projects';
+type SectionId = 'hero' | 'story' | 'about' | 'skills' | 'projects';
 
 function normalizePath(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith('/')) {
@@ -21,10 +35,20 @@ function normalizePath(pathname: string): string {
 function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { scrollToSection } = useSmoothScroll(true);
   const storyAnchorRef = useRef<HTMLDivElement>(null);
+  const sheetOriginRef = useRef<HTMLElement | null>(null);
   const [activeSection, setActiveSection] = useState<SectionId>('hero');
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+
+  const handleSelectProject = useCallback(
+    (project: Project, originRef: RefObject<HTMLElement | null>) => {
+      sheetOriginRef.current = originRef.current;
+      setActiveProject(project);
+    },
+    [],
+  );
 
   useEffect(() => {
-    const ids: SectionId[] = ['hero', 'story', 'projects'];
+    const ids: SectionId[] = ['hero', 'story', 'about', 'skills', 'projects'];
     const sections = ids
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
@@ -40,7 +64,7 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
           setActiveSection(top);
         }
       },
-      { threshold: [0.25, 0.5, 0.75] },
+      { threshold: [0.15, 0.4, 0.65] },
     );
 
     for (const section of sections) {
@@ -62,9 +86,23 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
     {
       id: 'story',
       label: content.hero.navStory,
-      icon: <User className="size-4" aria-hidden="true" />,
+      icon: <BookOpen className="size-4" aria-hidden="true" />,
       active: activeSection === 'story',
       onClick: () => scrollToSection('story'),
+    },
+    {
+      id: 'about',
+      label: content.sections.navAbout,
+      icon: <User className="size-4" aria-hidden="true" />,
+      active: activeSection === 'about',
+      onClick: () => scrollToSection('about'),
+    },
+    {
+      id: 'skills',
+      label: content.sections.navSkills,
+      icon: <Sparkles className="size-4" aria-hidden="true" />,
+      active: activeSection === 'skills',
+      onClick: () => scrollToSection('skills'),
     },
     {
       id: 'projects',
@@ -73,19 +111,9 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
       active: activeSection === 'projects',
       onClick: () => scrollToSection('projects'),
     },
-    {
-      id: 'contact',
-      label: content.hero.navEmail,
-      icon: <Mail className="size-4" aria-hidden="true" />,
-      href: `mailto:${content.profile.email}`,
-    },
-    {
-      id: 'kit',
-      label: content.kit.dockItems.kit,
-      icon: <Layers className="size-4" aria-hidden="true" />,
-      onClick: () => onNavigate('/kit'),
-    },
   ];
+
+  const displayedProject = activeProject ?? content.projects[0];
 
   return (
     <div className="min-h-screen bg-page text-foreground">
@@ -107,44 +135,99 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
           onSkipStory={() => scrollToSection('projects')}
         />
 
-        <section
-          id="projects"
-          className="mx-auto flex min-h-[65svh] w-full max-w-6xl flex-col justify-center gap-8 border-t border-border px-6 pt-24 pb-32 sm:px-8 md:pb-24"
-        >
-          <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-            {content.hero.projectsHeading}
-          </h2>
+        <AboutSection />
 
-          <ul className="divide-y divide-border border-y border-border">
-            {content.projects.map((project) => (
-              <li
-                key={project.title}
-                className="flex flex-col gap-2 py-6 md:flex-row md:items-baseline md:justify-between"
-              >
-                <span className="font-[family-name:var(--font-heading)] text-xl font-medium text-foreground">
-                  {project.title}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {project.stack.join(' · ')}
-                </span>
-              </li>
-            ))}
-          </ul>
+        <SkillsSection onSelectProject={handleSelectProject} />
 
-          <div>
-            <a
-              href="/kit"
-              onClick={(event) => {
-                event.preventDefault();
-                onNavigate('/kit');
-              }}
-              className="inline-block text-sm font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
-            >
-              {content.ui.openKitLink}
-            </a>
-          </div>
-        </section>
+        <ProjectsSection onSelectProject={handleSelectProject} />
       </main>
+
+      <footer className="mx-auto flex w-full max-w-6xl flex-col gap-6 border-t border-border px-6 pt-12 pb-32 sm:flex-row sm:items-center sm:justify-between sm:px-8 md:pb-14">
+        <div className="space-y-1">
+          <p className="font-[family-name:var(--font-heading)] text-lg font-medium text-foreground">
+            {content.profile.name}
+          </p>
+          <a
+            href={`mailto:${content.profile.email}`}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
+          >
+            <Mail className="size-3.5" aria-hidden="true" />
+            {content.profile.email}
+          </a>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-5 text-sm">
+          {content.profile.links.map((link) => (
+            <a
+              key={link.platform}
+              href={link.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
+            >
+              {link.label}
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </a>
+          ))}
+          <a
+            href="/kit"
+            onClick={(event) => {
+              event.preventDefault();
+              onNavigate('/kit');
+            }}
+            className="text-muted-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
+          >
+            {content.ui.openKitLink}
+          </a>
+        </div>
+      </footer>
+
+      <Sheet
+        open={activeProject !== null}
+        onOpenChange={(open) => {
+          if (!open) setActiveProject(null);
+        }}
+        originRef={sheetOriginRef}
+        title={displayedProject.title}
+        description={displayedProject.stack.join(' · ')}
+        closeLabel={content.ui.closeLabel}
+      >
+        <div className="space-y-5">
+          <SmartImage
+            name={displayedProject.imageName}
+            alt={displayedProject.imageAlt}
+            width={1200}
+            height={800}
+            className="rounded-[var(--radius-input)]"
+          />
+
+          <p className="text-sm leading-relaxed text-foreground">
+            {displayedProject.description}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            {displayedProject.link ? (
+              <Button variant="primary" asChild>
+                <a
+                  href={displayedProject.link}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {content.sections.openRepository}
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                </a>
+              </Button>
+            ) : (
+              <span className="text-sm text-muted-foreground">
+                {content.sections.noLinkNote}
+              </span>
+            )}
+            <Button variant="quiet" onClick={() => setActiveProject(null)}>
+              {content.ui.closeLabel}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }

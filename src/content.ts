@@ -25,6 +25,8 @@ export interface Project {
   title: string;
   stack: string[];
   description: string;
+  imageName: string;
+  imageAlt: string;
   link?: string;
 }
 
@@ -132,6 +134,25 @@ export interface StoryCopy {
   deliverySubline: string;
 }
 
+export interface SectionsCopy {
+  navAbout: string;
+  navSkills: string;
+  aboutHeading: string;
+  educationHeading: string;
+  coursesHeading: string;
+  skillsHeading: string;
+  skillsLead: string;
+  skillsOrbitHint: string;
+  usedInLabel: string;
+  marqueeAriaLabel: string;
+  projectsHeading: string;
+  projectsLead: string;
+  viewDetails: string;
+  openRepository: string;
+  noLinkNote: string;
+  contactLine: string;
+}
+
 export interface SiteContent {
   profile: Profile;
   skills: SkillGroup[];
@@ -141,6 +162,7 @@ export interface SiteContent {
   ui: SiteUiCopy;
   hero: HeroCopy;
   story: StoryCopy;
+  sections: SectionsCopy;
   kit: KitCopy;
 }
 
@@ -200,12 +222,16 @@ export const content: SiteContent = {
       stack: ['Python', 'SQLite', 'Pytest', 'GitHub Actions'],
       description:
         'Command-line tool that validates sales CSV data, loads clean records into SQLite and reports top products by revenue. Handles invalid and duplicate records, uses parameterised SQL, has automated tests.',
+      imageName: 'sales-pipeline.png',
+      imageAlt: 'Preview slot for Sales Data Pipeline',
     },
     {
       title: 'Mullai Medicals Database Management System',
       stack: ['Python', 'SQLite', 'SQL', 'Pytest', 'GitHub Actions'],
       description:
         'Database for a multi-store medical business: suppliers, medicines, inventory, billing, Schedule H1 records. First-expiry-first-out billing, expiry and prescription validation, views, triggers, reports, automated tests.',
+      imageName: 'mullai-medicals.png',
+      imageAlt: 'Preview slot for Mullai Medicals Database Management System',
       link: 'https://github.com/raksheethKJ/jrba-db-412623243033',
     },
     {
@@ -213,6 +239,8 @@ export const content: SiteContent = {
       stack: ['Microsoft Excel'],
       description:
         'Cleaned and analysed sales order data, presented in summary tables and charts.',
+      imageName: 'sales-analysis.png',
+      imageAlt: 'Preview slot for Sales Analysis',
       link: 'https://github.com/raksheethKJ/Supermarket-Sales-Analysis',
     },
   ],
@@ -274,6 +302,25 @@ export const content: SiteContent = {
     insightTitle: 'Insight',
     deliveryTitle: 'Delivery',
     deliverySubline: 'Artificial Intelligence and Data Science undergraduate',
+  },
+  sections: {
+    navAbout: 'About',
+    navSkills: 'Skills',
+    aboutHeading: 'About',
+    educationHeading: 'Education',
+    coursesHeading: 'Courses',
+    skillsHeading: 'Skills',
+    skillsLead:
+      'Tools grouped by focus. Select a group to inspect its items and the projects that used them where listed.',
+    skillsOrbitHint: 'Drag horizontally to rotate the board, or select any category.',
+    usedInLabel: 'Used in',
+    marqueeAriaLabel: 'Tools and technologies marquee',
+    projectsHeading: 'Projects',
+    projectsLead: 'Three stacked builds. Open any panel to inspect details and repository links.',
+    viewDetails: 'View details',
+    openRepository: 'Open on GitHub',
+    noLinkNote: 'No repository link listed yet.',
+    contactLine: 'Contact',
   },
   kit: {
     title: 'Visual system kit',
