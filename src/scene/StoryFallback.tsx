@@ -87,7 +87,7 @@ export function StoryFallback() {
           {project2.link ? (
             <div className="pt-2">
               <Button variant="quiet" asChild>
-                <a href={project2.link} target="_blank" rel="noreferrer">
+                <a href={project2.link} target="_blank" rel="noopener noreferrer">
                   {content.story.openRepository}
                   <ArrowUpRight className="size-4" aria-hidden="true" />
                 </a>
@@ -110,7 +110,7 @@ export function StoryFallback() {
           {project3.link ? (
             <div className="pt-2">
               <Button variant="quiet" asChild>
-                <a href={project3.link} target="_blank" rel="noreferrer">
+                <a href={project3.link} target="_blank" rel="noopener noreferrer">
                   {content.story.openRepository}
                   <ArrowUpRight className="size-4" aria-hidden="true" />
                 </a>

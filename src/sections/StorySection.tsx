@@ -199,7 +199,7 @@ export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps)
             <a
               href={project2.link}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
             >
               {content.story.openRepository}
@@ -229,7 +229,7 @@ export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps)
             <a
               href={project3.link}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
             >
               {content.story.openRepository}

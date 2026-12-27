@@ -1,29 +1,32 @@
 import {
+  ArrowUp,
   ArrowUpRight,
   BookOpen,
   Compass,
   FolderGit2,
   Mail,
-  Sparkles,
   User,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Button } from '@/components/Button';
 import { CursorRing } from '@/components/CursorRing';
 import { Dock, type DockItemData } from '@/components/Dock';
-import { KitView } from '@/components/KitView';
+import { NotFoundView } from '@/components/NotFoundView';
 import { Sheet } from '@/components/Sheet';
 import { SmartImage } from '@/components/SmartImage';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { content, type Project } from '@/content';
 import { useSmoothScroll } from '@/hooks/useSmoothScroll';
 import { AboutSection } from '@/sections/AboutSection';
+import { ContactSection } from '@/sections/ContactSection';
+import { CoursesSection } from '@/sections/CoursesSection';
+import { EducationSection } from '@/sections/EducationSection';
 import { HeroSection } from '@/sections/HeroSection';
 import { ProjectsSection } from '@/sections/ProjectsSection';
 import { SkillsSection } from '@/sections/SkillsSection';
 import { StorySection } from '@/sections/StorySection';
 
-type SectionId = 'hero' | 'story' | 'about' | 'skills' | 'projects';
+type SectionId = 'hero' | 'story' | 'about' | 'projects' | 'contact';
 
 function normalizePath(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith('/')) {
@@ -32,7 +35,7 @@ function normalizePath(pathname: string): string {
   return pathname || '/';
 }
 
-function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
+function HomeScene() {
   const { scrollToSection } = useSmoothScroll(true);
   const storyAnchorRef = useRef<HTMLDivElement>(null);
   const sheetOriginRef = useRef<HTMLElement | null>(null);
@@ -48,7 +51,7 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
   );
 
   useEffect(() => {
-    const ids: SectionId[] = ['hero', 'story', 'about', 'skills', 'projects'];
+    const ids: SectionId[] = ['hero', 'story', 'about', 'projects', 'contact'];
     const sections = ids
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
@@ -98,18 +101,18 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
       onClick: () => scrollToSection('about'),
     },
     {
-      id: 'skills',
-      label: content.sections.navSkills,
-      icon: <Sparkles className="size-4" aria-hidden="true" />,
-      active: activeSection === 'skills',
-      onClick: () => scrollToSection('skills'),
-    },
-    {
       id: 'projects',
-      label: content.hero.navProjects,
+      label: content.sections.navProjects,
       icon: <FolderGit2 className="size-4" aria-hidden="true" />,
       active: activeSection === 'projects',
       onClick: () => scrollToSection('projects'),
+    },
+    {
+      id: 'contact',
+      label: content.sections.navContact,
+      icon: <Mail className="size-4" aria-hidden="true" />,
+      active: activeSection === 'contact',
+      onClick: () => scrollToSection('contact'),
     },
   ];
 
@@ -140,46 +143,28 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
         <SkillsSection onSelectProject={handleSelectProject} />
 
         <ProjectsSection onSelectProject={handleSelectProject} />
+
+        <EducationSection />
+
+        <CoursesSection />
+
+        <ContactSection />
       </main>
 
-      <footer className="mx-auto flex w-full max-w-6xl flex-col gap-6 border-t border-border px-6 pt-12 pb-32 sm:flex-row sm:items-center sm:justify-between sm:px-8 md:pb-14">
-        <div className="space-y-1">
-          <p className="font-[family-name:var(--font-heading)] text-lg font-medium text-foreground">
-            {content.profile.name}
-          </p>
-          <a
-            href={`mailto:${content.profile.email}`}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
-          >
-            <Mail className="size-3.5" aria-hidden="true" />
-            {content.profile.email}
-          </a>
-        </div>
+      <footer className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 border-t border-border px-6 pt-10 pb-32 sm:px-8 md:pb-14">
+        <p className="font-[family-name:var(--font-heading)] text-base font-medium text-foreground">
+          {content.profile.name}
+        </p>
 
-        <div className="flex flex-wrap items-center gap-5 text-sm">
-          {content.profile.links.map((link) => (
-            <a
-              key={link.platform}
-              href={link.url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
-            >
-              {link.label}
-              <ArrowUpRight className="size-3.5" aria-hidden="true" />
-            </a>
-          ))}
-          <a
-            href="/kit"
-            onClick={(event) => {
-              event.preventDefault();
-              onNavigate('/kit');
-            }}
-            className="text-muted-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
-          >
-            {content.ui.openKitLink}
-          </a>
-        </div>
+        <Button
+          variant="icon"
+          aria-label={content.ui.backToTopLabel}
+          title={content.ui.backToTopLabel}
+          spark
+          onClick={() => scrollToSection('hero')}
+        >
+          <ArrowUp className="size-4" aria-hidden="true" />
+        </Button>
       </footer>
 
       <Sheet
@@ -211,7 +196,7 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
                 <a
                   href={displayedProject.link}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   {content.sections.openRepository}
                   <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -254,9 +239,9 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  if (path === '/kit') {
-    return <KitView onNavigate={navigate} />;
+  if (path !== '/') {
+    return <NotFoundView onBackHome={() => navigate('/')} />;
   }
 
-  return <HomeScene onNavigate={navigate} />;
+  return <HomeScene />;
 }

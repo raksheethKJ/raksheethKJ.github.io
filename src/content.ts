@@ -39,74 +39,21 @@ export interface EducationItem {
 
 export interface CourseItem {
   title: string;
+  certificateUrl?: string;
 }
 
 export interface SiteUiCopy {
   themeToggleToLight: string;
   themeToggleToDark: string;
-  setupPreviewImageName: string;
-  setupPreviewImageAlt: string;
-  setupPreviewImageNote: string;
-  openKitLink: string;
   backHomeLink: string;
   closeLabel: string;
-}
-
-export interface KitCopy {
-  title: string;
-  lead: string;
-  dockAriaLabel: string;
-  dockItems: {
-    overview: string;
-    kit: string;
-    projects: string;
-    contact: string;
-  };
-  materialsHeading: string;
-  glassTitle: string;
-  glassBody: string;
-  glassCaption: string;
-  warmShapeNote: string;
-  neuHeading: string;
-  neuNote: string;
-  buttonsHeading: string;
-  stateLabels: {
-    defaultState: string;
-    pressedState: string;
-    disabledState: string;
-    interactiveState: string;
-  };
-  primaryButtonLabel: string;
-  quietButtonLabel: string;
-  iconButtonLabel: string;
-  magnetSparkLabel: string;
-  themeHeading: string;
-  themeNote: string;
-  filterHeading: string;
-  filterAriaLabel: string;
-  filterDisabledLabel: string;
-  inputHeading: string;
-  inputLabel: string;
-  inputPlaceholder: string;
-  inputDisabledLabel: string;
-  inputDisabledValue: string;
-  sheetHeading: string;
-  sheetNote: string;
-  sheetTriggerFirst: string;
-  sheetTriggerSecond: string;
-  sheetFirstProjectIndex: number;
-  sheetSecondProjectIndex: number;
-  sheetLinkLabel: string;
-  sheetNoLinkNote: string;
-  imageHeading: string;
-  radiiNote: string;
+  backToTopLabel: string;
 }
 
 export interface HeroCopy {
   dockAriaLabel: string;
   navHero: string;
   navStory: string;
-  navProjects: string;
   navEmail: string;
   viewProjects: string;
   downloadResume: string;
@@ -115,7 +62,6 @@ export interface HeroCopy {
   profileImageName: string;
   profileImageAlt: string;
   storyHeading: string;
-  projectsHeading: string;
 }
 
 export interface StoryCopy {
@@ -136,10 +82,13 @@ export interface StoryCopy {
 
 export interface SectionsCopy {
   navAbout: string;
-  navSkills: string;
+  navProjects: string;
+  navContact: string;
   aboutHeading: string;
   educationHeading: string;
   coursesHeading: string;
+  coursesHint: string;
+  viewCertificate: string;
   skillsHeading: string;
   skillsLead: string;
   skillsOrbitHint: string;
@@ -150,7 +99,22 @@ export interface SectionsCopy {
   viewDetails: string;
   openRepository: string;
   noLinkNote: string;
-  contactLine: string;
+}
+
+export interface ContactCopy {
+  heading: string;
+  lead: string;
+  openEnvelopeLabel: string;
+  closeEnvelopeLabel: string;
+  copyEmailLabel: string;
+  copiedLabel: string;
+  emailLabel: string;
+}
+
+export interface NotFoundCopy {
+  code: string;
+  title: string;
+  description: string;
 }
 
 export interface SiteContent {
@@ -163,7 +127,8 @@ export interface SiteContent {
   hero: HeroCopy;
   story: StoryCopy;
   sections: SectionsCopy;
-  kit: KitCopy;
+  contact: ContactCopy;
+  notFound: NotFoundCopy;
 }
 
 export const content: SiteContent = {
@@ -266,18 +231,14 @@ export const content: SiteContent = {
   ui: {
     themeToggleToLight: 'Switch to light theme',
     themeToggleToDark: 'Switch to dark theme',
-    setupPreviewImageName: 'sales-pipeline.png',
-    setupPreviewImageAlt: 'Preview slot for Sales Data Pipeline project visual',
-    setupPreviewImageNote: 'Image file missing in /public/images/',
-    openKitLink: 'Open /kit component showcase',
     backHomeLink: 'Back to home',
     closeLabel: 'Close',
+    backToTopLabel: 'Back to top',
   },
   hero: {
     dockAriaLabel: 'Section navigation',
     navHero: 'Top',
     navStory: 'Story',
-    navProjects: 'Projects',
     navEmail: 'Email',
     viewProjects: 'View projects',
     downloadResume: 'Download resume',
@@ -286,7 +247,6 @@ export const content: SiteContent = {
     profileImageName: 'profile.webp',
     profileImageAlt: 'Portrait of K J Raksheeth',
     storyHeading: 'Overview',
-    projectsHeading: 'Selected projects',
   },
   story: {
     sectionAriaLabel: 'Scroll story: from raw data to delivery',
@@ -305,10 +265,13 @@ export const content: SiteContent = {
   },
   sections: {
     navAbout: 'About',
-    navSkills: 'Skills',
+    navProjects: 'Projects',
+    navContact: 'Contact',
     aboutHeading: 'About',
     educationHeading: 'Education',
     coursesHeading: 'Courses',
+    coursesHint: 'Hover or tap the deck to fan out the certificates.',
+    viewCertificate: 'View certificate',
     skillsHeading: 'Skills',
     skillsLead:
       'Tools grouped by focus. Select a group to inspect its items and the projects that used them where listed.',
@@ -320,59 +283,19 @@ export const content: SiteContent = {
     viewDetails: 'View details',
     openRepository: 'Open on GitHub',
     noLinkNote: 'No repository link listed yet.',
-    contactLine: 'Contact',
   },
-  kit: {
-    title: 'Visual system kit',
-    lead: 'Temporary reference view showing glass floating chrome, neumorphic physical controls, theme states, and responsive navigation.',
-    dockAriaLabel: 'Primary navigation',
-    dockItems: {
-      overview: 'Home',
-      kit: 'Kit',
-      projects: 'Projects',
-      contact: 'Email',
-    },
-    materialsHeading: 'Glass surface',
-    glassTitle: 'Floating caption layer',
-    glassBody:
-      'Reserved for chrome that floats above content: navigation dock, project detail sheet, and scene captions. Uses a static 20px backdrop blur with a solid fallback.',
-    glassCaption: 'Static blur · 1px inner edge',
-    warmShapeNote:
-      'Warm accent shape — reserved for the travelling data record and large shapes, never small text on light.',
-    neuHeading: 'Neumorphic controls',
-    neuNote:
-      'Paired soft shadows press inward on :active. Visible borders and accent fills keep contrast WCAG AA without relying on shadow alone.',
-    buttonsHeading: 'Buttons',
-    stateLabels: {
-      defaultState: 'Default',
-      pressedState: 'Pressed',
-      disabledState: 'Disabled',
-      interactiveState: 'Magnet + ClickSpark',
-    },
-    primaryButtonLabel: 'View project',
-    quietButtonLabel: 'Inspect details',
-    iconButtonLabel: 'Add item',
-    magnetSparkLabel: 'Try press',
-    themeHeading: 'Theme toggle',
-    themeNote: 'Sun sets into moon using transform and opacity only.',
-    filterHeading: 'Filter switch',
-    filterAriaLabel: 'Filter skill group',
-    filterDisabledLabel: 'Unavailable',
-    inputHeading: 'Input (14px radius)',
-    inputLabel: 'Filter skills by name',
-    inputPlaceholder: 'Type a skill or tool',
-    inputDisabledLabel: 'Read-only field',
-    inputDisabledValue: 'SQLite',
-    sheetHeading: 'Origin-expanding sheet',
-    sheetNote:
-      'Click either trigger to watch the 28px glass sheet expand from that control and collapse back into it. Focus is trapped; Escape or backdrop click closes it.',
-    sheetTriggerFirst: 'Inspect Sales Data Pipeline',
-    sheetTriggerSecond: 'Inspect Mullai Medicals DBMS',
-    sheetFirstProjectIndex: 0,
-    sheetSecondProjectIndex: 1,
-    sheetLinkLabel: 'Open repository',
-    sheetNoLinkNote: 'No repository link provided yet.',
-    imageHeading: 'SmartImage placeholder',
-    radiiNote: 'Radii: 999px controls · 28px sheets · 14px inputs',
+  contact: {
+    heading: 'Contact',
+    lead: 'Open the envelope to reach me directly via email, LinkedIn, or GitHub.',
+    openEnvelopeLabel: 'Open contact envelope',
+    closeEnvelopeLabel: 'Fold envelope',
+    copyEmailLabel: 'Copy',
+    copiedLabel: 'Copied',
+    emailLabel: 'Email',
+  },
+  notFound: {
+    code: '404',
+    title: 'Page not found',
+    description: 'That route does not exist on this portfolio.',
   },
 };

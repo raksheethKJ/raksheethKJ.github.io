@@ -133,7 +133,7 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
 
                     {project.link ? (
                       <Button variant="quiet" asChild>
-                        <a href={project.link} target="_blank" rel="noreferrer">
+                        <a href={project.link} target="_blank" rel="noopener noreferrer">
                           {content.sections.openRepository}
                           <ArrowUpRight className="size-4" aria-hidden="true" />
                         </a>
