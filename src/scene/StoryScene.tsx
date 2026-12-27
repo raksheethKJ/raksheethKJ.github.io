@@ -1,71 +1,178 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { MeshReflectorMaterial } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Theme } from '@/hooks/useTheme';
+import {
+  STORY_PALETTES,
+  sampleHuePair,
+} from '@/scene/storyPalette';
+import {
+  DELIVERY_CENTER,
+  GATE_CENTER,
+  INSIGHT_CENTER,
+  SHELF_CENTER,
+  TABLE_ORIGIN,
+  createRecordCurve,
+  createStoryCameraRig,
+  sampleRecordPosition,
+} from '@/scene/storyPath';
 import { StoryParticles } from '@/scene/StoryParticles';
-import { STORY_PALETTES } from '@/scene/storyPalette';
-import { createCameraCurves } from '@/scene/storyPath';
-import { rangeProgress } from '@/scene/storyProgress';
+import {
+  clamp01,
+  lerp,
+  rangeLinear,
+  rangeProgress,
+  smooth01,
+} from '@/scene/storyProgress';
 
 export interface StorySceneProps {
   theme: Theme;
   progressRef: RefObject<number>;
   pointerRef: RefObject<{ x: number; y: number }>;
   particleCount: number;
+  paused: boolean;
+  isMobile: boolean;
+  useReflector: boolean;
 }
 
-const ITEM_COUNT = 10; // 0..7 valid records (0 = warm hero/FEFO record), 8..9 bad/duplicate CSV rows
-
-interface Pose {
-  pos: [number, number, number];
-  rot: [number, number, number];
-  scale: [number, number, number];
+const BLOCK_COUNT = 30;
+const TRAIL_SEGMENTS = 28;
+const BAD_ROWS = new Set<number>([1, 4, 7, 10, 13, 16, 19, 22, 25, 28]);
+const VALID_LIST: number[] = [];
+const BAD_LIST: number[] = [];
+for (let i = 0; i < BLOCK_COUNT; i += 1) {
+  if (BAD_ROWS.has(i)) BAD_LIST.push(i);
+  else VALID_LIST.push(i);
 }
+const VALID_RANK = new Map<number, number>();
+VALID_LIST.forEach((idx, rank) => VALID_RANK.set(idx, rank));
+const BAD_RANK = new Map<number, number>();
+BAD_LIST.forEach((idx, rank) => BAD_RANK.set(idx, rank));
 
-// Scene 1: Scattered crooked CSV row tiles (8 valid + 2 bad/duplicate at indices 8,9)
-const ARRIVAL_POSES: readonly Pose[] = [
-  { pos: [-1.45, 1.15, 0.35], rot: [0.12, -0.22, -0.14], scale: [1.18, 0.14, 0.44] },
-  { pos: [1.15, 0.92, -0.45], rot: [-0.08, 0.34, 0.18], scale: [1.08, 0.12, 0.42] },
-  { pos: [-1.95, 0.12, -0.7], rot: [0.14, 0.18, 0.24], scale: [1.05, 0.12, 0.42] },
-  { pos: [0.15, 0.38, 0.65], rot: [-0.15, -0.28, 0.08], scale: [1.1, 0.12, 0.42] },
-  { pos: [1.85, -0.15, 0.25], rot: [0.18, -0.15, -0.22], scale: [1.06, 0.12, 0.42] },
-  { pos: [-0.85, -0.58, 0.5], rot: [-0.1, 0.26, -0.12], scale: [1.08, 0.12, 0.42] },
-  { pos: [0.75, -0.82, -0.6], rot: [0.1, -0.32, 0.16], scale: [1.06, 0.12, 0.42] },
-  { pos: [-0.05, 1.38, -0.85], rot: [-0.12, 0.14, -0.09], scale: [1.06, 0.12, 0.42] },
-  // Bad / duplicate rows (peel away past the glass gate)
-  { pos: [1.52, 0.52, 0.55], rot: [0.35, 0.42, 0.48], scale: [1.05, 0.12, 0.42] },
-  { pos: [-1.52, -0.95, -0.3], rot: [-0.28, -0.36, -0.42], scale: [1.05, 0.12, 0.42] },
+const BAR_HEIGHTS: readonly number[] = [
+  0.52, 0.72, 0.94, 0.84, 1.18, 1.42, 1.32, 1.72, 2.05, 2.48,
 ];
 
-// Scene 2: Clean aligned 2 x 4 table grid
-const TABLE_POSES: readonly Pose[] = Array.from({ length: 8 }, (_, i) => {
-  const col = i % 2;
-  const row = Math.floor(i / 2);
-  return {
-    pos: [col === 0 ? -0.78 : 0.78, 0.78 - row * 0.5, 0],
-    rot: [0, 0, 0],
-    scale: [1.28, 0.14, 0.48],
-  };
-});
+function seeded(seed: number): number {
+  const s = Math.sin(seed * 91.345 + 17.13) * 47453.5453;
+  return s - Math.floor(s);
+}
 
-// Scene 3: Medicine boxes on two minimalist shelves; index 0 (warm, expiring first) slides forward on +Z
-const SHELF_POSES: readonly Pose[] = Array.from({ length: 8 }, (_, i) => {
-  const shelfIdx = i < 4 ? 0 : 1;
-  const slot = i % 4;
-  return {
-    pos: [-1.42 + slot * 0.95, shelfIdx === 0 ? 0.56 : -0.48, 0],
-    rot: [0, 0, 0],
-    scale: [0.74, 0.56, 0.54],
-  };
-});
+function createRoundedSlabGeometry(w: number, h: number, d: number, r: number): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  const hw = w / 2;
+  const hh = h / 2;
+  const radius = Math.min(r, hw * 0.45, hh * 0.45);
+  shape.moveTo(-hw + radius, -hh);
+  shape.lineTo(hw - radius, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + radius);
+  shape.lineTo(hw, hh - radius);
+  shape.quadraticCurveTo(hw, hh, hw - radius, hh);
+  shape.lineTo(-hw + radius, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - radius);
+  shape.lineTo(-hw, -hh + radius);
+  shape.quadraticCurveTo(-hw, -hh, -hw + radius, -hh);
 
-// Scene 4: Illustrative ascending insight bars seated on baseline y = -0.85 (no numeric figures)
-const BAR_HEIGHTS = [0.62, 0.88, 0.74, 1.12, 1.46, 1.28, 1.72, 2.08] as const;
-const BAR_BASELINE = -0.85;
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: d,
+    bevelEnabled: true,
+    bevelThickness: Math.min(0.024, d * 0.25),
+    bevelSize: Math.min(0.024, radius * 0.45),
+    bevelSegments: 2,
+    curveSegments: 6,
+  });
+  geo.center();
+  return geo;
+}
 
-function lerpVal(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
+function createCardEdgeGeometry(w: number, h: number, r: number, t: number): THREE.ExtrudeGeometry {
+  const outer = new THREE.Shape();
+  const hw = w / 2;
+  const hh = h / 2;
+  outer.moveTo(-hw + r, -hh);
+  outer.lineTo(hw - r, -hh);
+  outer.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  outer.lineTo(hw, hh - r);
+  outer.quadraticCurveTo(hw, hh, hw - r, hh);
+  outer.lineTo(-hw + r, hh);
+  outer.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  outer.lineTo(-hw, -hh + r);
+  outer.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+
+  const hole = new THREE.Path();
+  const ihw = hw - t;
+  const ihh = hh - t;
+  const ir = Math.max(0.04, r - t * 0.8);
+  hole.moveTo(-ihw + ir, -ihh);
+  hole.lineTo(ihw - ir, -ihh);
+  hole.quadraticCurveTo(ihw, -ihh, ihw, -ihh + ir);
+  hole.lineTo(ihw, ihh - ir);
+  hole.quadraticCurveTo(ihw, ihh, ihw - ir, ihh);
+  hole.lineTo(-ihw + ir, ihh);
+  hole.quadraticCurveTo(-ihw, ihh, -ihw, ihh - ir);
+  hole.lineTo(-ihw, -ihh + ir);
+  hole.quadraticCurveTo(-ihw, -ihh, -ihw + ir, -ihh);
+  outer.holes.push(hole);
+
+  const geo = new THREE.ExtrudeGeometry(outer, {
+    depth: 0.045,
+    bevelEnabled: true,
+    bevelThickness: 0.014,
+    bevelSize: 0.012,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  geo.center();
+  return geo;
+}
+
+const HALO_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv * 2.0 - 1.0;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const HALO_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  void main() {
+    float r = length(vUv);
+    float core = exp(-r * r * 6.5);
+    float outer = exp(-r * r * 2.4) * 0.52;
+    float alpha = (core + outer) * (1.0 - smoothstep(0.75, 1.0, r)) * uOpacity;
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`;
+
+const TRAIL_VERTEX = /* glsl */ `
+  attribute float aAlpha;
+  varying float vAlpha;
+  void main() {
+    vAlpha = aAlpha;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const TRAIL_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vAlpha;
+  void main() {
+    float alpha = vAlpha * uOpacity;
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`;
+
+interface BlockChaosSeed {
+  pos: THREE.Vector3;
+  rot: THREE.Euler;
+  spin: THREE.Vector3;
 }
 
 export function StoryScene({
@@ -73,473 +180,990 @@ export function StoryScene({
   progressRef,
   pointerRef,
   particleCount,
+  paused,
+  isMobile,
+  useReflector,
 }: StorySceneProps) {
-  const invalidate = useThree((s) => s.invalidate);
-  const smoothedRef = useRef(0);
-  const snappedRef = useRef(false);
-  const themeRef = useRef<Theme>(theme);
-  const itemRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const itemMatRefs = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
-  const gateGlassMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
-  const gateFrameTopMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const gateFrameBotMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const shelfTopMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const shelfBotMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const baselineMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const cardTrimMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const bgColorRef = useRef<THREE.Color>(null);
+  const [insightMounted, setInsightMounted] = useState(false);
+
+  const bgRef = useRef<THREE.Color>(null);
+  const fogRef = useRef<THREE.Fog>(null);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const keyLightRef = useRef<THREE.DirectionalLight>(null);
+  const fillLightRef = useRef<THREE.DirectionalLight>(null);
+  const rimLightRef = useRef<THREE.DirectionalLight>(null);
+
+  const blocksRef = useRef<THREE.InstancedMesh>(null);
+  const shardsRef = useRef<THREE.InstancedMesh>(null);
   const gateGroupRef = useRef<THREE.Group>(null);
+  const gateRingMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const gateScanMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const gateScanRef = useRef<THREE.Mesh>(null);
+
   const shelvesGroupRef = useRef<THREE.Group>(null);
-  const baselineMeshRef = useRef<THREE.Mesh>(null);
-  const cardTrimRef = useRef<THREE.Mesh>(null);
-  const ambientRef = useRef<THREE.AmbientLight>(null);
-  const keyRef = useRef<THREE.DirectionalLight>(null);
-  const fillRef = useRef<THREE.DirectionalLight>(null);
+  const shelfBodyMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const shelfRailMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
-  const [initialPalette] = useState(() => STORY_PALETTES[theme]);
-  const curves = useMemo(() => createCameraCurves(), []);
-  const tmpPos = useMemo(() => new THREE.Vector3(), []);
-  const tmpTarget = useMemo(() => new THREE.Vector3(), []);
-  const tmpOffset = useMemo(() => new THREE.Vector3(), []);
+  const recordGroupRef = useRef<THREE.Group>(null);
+  const recordCoreMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const recordBandMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const haloRef = useRef<THREE.Mesh>(null);
+  const trailRef = useRef<THREE.Mesh>(null);
 
-  // Shared procedural rounded-box geometries (thicker structural bars for crisp visibility).
-  const unitGeometry = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 3, 0.08), []);
-  const gateGlassGeo = useMemo(() => new RoundedBoxGeometry(0.14, 2.75, 3.05, 2, 0.03), []);
-  const gateBarGeo = useMemo(() => new RoundedBoxGeometry(0.24, 0.16, 3.2, 2, 0.03), []);
-  const shelfGeo = useMemo(() => new RoundedBoxGeometry(4.25, 0.15, 1.15, 2, 0.04), []);
-  const baselineGeo = useMemo(() => new RoundedBoxGeometry(5.2, 0.12, 1.05, 2, 0.03), []);
-  const trimGeo = useMemo(() => new RoundedBoxGeometry(0.68, 0.2, 0.1, 2, 0.05), []);
+  const cardGroupRef = useRef<THREE.Group>(null);
+  const cardFaceMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const cardEdgeMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
-  const targetColorsRef = useRef({
-    bg: new THREE.Color(initialPalette.background),
-    tileValid: new THREE.Color(initialPalette.tileValid),
-    tileAlt: new THREE.Color(initialPalette.tileAlt),
-    tileBad: new THREE.Color(initialPalette.tileBad),
-    gateGlass: new THREE.Color(initialPalette.gateGlass),
-    gateFrame: new THREE.Color(initialPalette.gateFrame),
-    shelf: new THREE.Color(initialPalette.shelf),
-    boxBody: new THREE.Color(initialPalette.boxBody),
-    boxAccent: new THREE.Color(initialPalette.boxAccent),
-    barBase: new THREE.Color(initialPalette.barBase),
-    barAccent: new THREE.Color(initialPalette.barAccent),
-    warm: new THREE.Color(initialPalette.warm),
-    cardFace: new THREE.Color(initialPalette.cardFace),
-    ambientLight: new THREE.Color(initialPalette.ambientLight),
-    keyLight: new THREE.Color(initialPalette.keyLight),
-    fillLight: new THREE.Color(initialPalette.fillLight),
-  });
-  const particleColorsRef = useRef({
-    primary: initialPalette.particlePrimary,
-    secondary: initialPalette.particleSecondary,
-    highlight: initialPalette.particleHighlight,
+  const shadowDiscRef = useRef<THREE.Mesh>(null);
+  const shadowDiscMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  const hueRef = useRef(new THREE.Color(STORY_PALETTES[theme].chaos));
+  const themeRef = useRef<Theme>(theme);
+  const insightMountedRef = useRef(false);
+
+  const scratchRef = useRef({
+    snapped: false,
+    smoothProgress: 0,
+    idleTime: 0,
+    camPos: new THREE.Vector3(0, 0.35, 3.6),
+    camTarget: new THREE.Vector3(0, 0, 0),
+    desiredPos: new THREE.Vector3(),
+    desiredTarget: new THREE.Vector3(),
+    currentFov: 36,
+    bgColor: new THREE.Color(STORY_PALETTES[theme].stage),
+    targetBg: new THREE.Color(STORY_PALETTES[theme].stage),
+    colorA: new THREE.Color(),
+    colorB: new THREE.Color(),
+    tempColor: new THREE.Color(),
+    blockBase: new THREE.Color(STORY_PALETTES[theme].blockBase),
+    blockAlt: new THREE.Color(STORY_PALETTES[theme].blockAlt),
+    chaosColor: new THREE.Color(STORY_PALETTES[theme].chaos),
+    shelfBody: new THREE.Color(STORY_PALETTES[theme].shelfBody),
+    shelfRail: new THREE.Color(STORY_PALETTES[theme].shelfRail),
+    hemiSky: new THREE.Color(STORY_PALETTES[theme].hemiSky),
+    hemiGround: new THREE.Color(STORY_PALETTES[theme].hemiGround),
+    keyLight: new THREE.Color(STORY_PALETTES[theme].keyLight),
+    fillLight: new THREE.Color(STORY_PALETTES[theme].fillLight),
+    cardFace: new THREE.Color(STORY_PALETTES[theme].deliveryCard),
+    cardEdge: new THREE.Color(STORY_PALETTES[theme].deliveryEdge),
+    openingCore: new THREE.Color(STORY_PALETTES[theme].openingCore),
+    recordPos: new THREE.Vector3(),
+    trailPt: new THREE.Vector3(),
+    trailNext: new THREE.Vector3(),
+    tangent: new THREE.Vector3(),
+    side: new THREE.Vector3(),
+    viewDir: new THREE.Vector3(),
+    dummyPos: new THREE.Vector3(),
+    dummyScale: new THREE.Vector3(),
+    dummyRot: new THREE.Euler(),
+    dummyQuat: new THREE.Quaternion(),
+    dummyMat: new THREE.Matrix4(),
   });
 
   useEffect(() => {
     themeRef.current = theme;
-    const p = STORY_PALETTES[theme];
-    const t = targetColorsRef.current;
-    t.bg.set(p.background);
-    t.tileValid.set(p.tileValid);
-    t.tileAlt.set(p.tileAlt);
-    t.tileBad.set(p.tileBad);
-    t.gateGlass.set(p.gateGlass);
-    t.gateFrame.set(p.gateFrame);
-    t.shelf.set(p.shelf);
-    t.boxBody.set(p.boxBody);
-    t.boxAccent.set(p.boxAccent);
-    t.barBase.set(p.barBase);
-    t.barAccent.set(p.barAccent);
-    t.warm.set(p.warm);
-    t.cardFace.set(p.cardFace);
-    t.ambientLight.set(p.ambientLight);
-    t.keyLight.set(p.keyLight);
-    t.fillLight.set(p.fillLight);
-    particleColorsRef.current = {
-      primary: p.particlePrimary,
-      secondary: p.particleSecondary,
-      highlight: p.particleHighlight,
+  }, [theme]);
+
+  const {
+    cameraRig,
+    recordCurve,
+    blockGeo,
+    blockMat,
+    shardGeo,
+    shardMat,
+    recordCoreGeo,
+    recordBandGeo,
+    haloGeo,
+    haloMat,
+    trailGeo,
+    trailMat,
+    cardFaceGeo,
+    cardEdgeGeo,
+    shadowGeo,
+    shadowTex,
+    chaosSeeds,
+    tableTargets,
+    shelfTargets,
+    insightTargets,
+  } = useMemo(() => {
+    const rig = createStoryCameraRig();
+    const recCurve = createRecordCurve();
+
+    const bGeo = createRoundedSlabGeometry(0.62, 0.24, 0.24, 0.055);
+    const bMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      roughness: 0.42,
+      metalness: 0.14,
+    });
+
+    const sGeo = new THREE.BoxGeometry(0.24, 0.11, 0.14);
+    const sMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      roughness: 0.5,
+      metalness: 0.08,
+    });
+
+    const rCoreGeo = createRoundedSlabGeometry(0.76, 0.26, 0.18, 0.11);
+    const rBandGeo = createRoundedSlabGeometry(0.84, 0.31, 0.12, 0.13);
+
+    const hGeo = new THREE.PlaneGeometry(2.6, 2.6);
+    const hMat = new THREE.ShaderMaterial({
+      vertexShader: HALO_VERTEX,
+      fragmentShader: HALO_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uColor: { value: new THREE.Color('#ff6b4a') },
+        uOpacity: { value: 0.65 },
+      },
+    });
+
+    const tGeo = new THREE.BufferGeometry();
+    const positions = new Float32Array((TRAIL_SEGMENTS + 1) * 2 * 3);
+    const alphas = new Float32Array((TRAIL_SEGMENTS + 1) * 2);
+    const indices: number[] = [];
+    for (let i = 0; i <= TRAIL_SEGMENTS; i += 1) {
+      const fade = Math.pow(1 - i / TRAIL_SEGMENTS, 1.85);
+      alphas[i * 2] = fade;
+      alphas[i * 2 + 1] = fade;
+      if (i < TRAIL_SEGMENTS) {
+        const a = i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+    tGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    tGeo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+    tGeo.setIndex(indices);
+    const tMat = new THREE.ShaderMaterial({
+      vertexShader: TRAIL_VERTEX,
+      fragmentShader: TRAIL_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uColor: { value: new THREE.Color('#ff6b4a') },
+        uOpacity: { value: 0.85 },
+      },
+    });
+
+    const cFaceGeo = createRoundedSlabGeometry(3.15, 1.98, 0.06, 0.22);
+    const cEdgeGeo = createCardEdgeGeometry(3.26, 2.09, 0.26, 0.07);
+
+    // Radial soft shadow canvas texture (disposed on unmount)
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+      grad.addColorStop(0, 'rgba(0,0,0,0.42)');
+      grad.addColorStop(0.55, 'rgba(0,0,0,0.16)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    const shTex = new THREE.CanvasTexture(canvas);
+    const shGeo = new THREE.PlaneGeometry(4.4, 2.4);
+
+    // Deterministic seeds for Chaos, Table, Pharmacy Shelves, and Insight Bars.
+    const cSeeds: BlockChaosSeed[] = [];
+    for (let i = 0; i < BLOCK_COUNT; i += 1) {
+      const r1 = seeded(i * 4.1 + 1);
+      const r2 = seeded(i * 6.3 + 2);
+      const r3 = seeded(i * 8.7 + 3);
+      const r4 = seeded(i * 10.9 + 4);
+      const r5 = seeded(i * 12.1 + 5);
+      const r6 = seeded(i * 14.3 + 6);
+      cSeeds.push({
+        pos: new THREE.Vector3(
+          1.05 + (r1 - 0.5) * 4.2,
+          0.08 + (r2 - 0.5) * 2.35,
+          (r3 - 0.5) * 2.4,
+        ),
+        rot: new THREE.Euler((r4 - 0.5) * 1.15, (r5 - 0.5) * 1.35, (r6 - 0.5) * 0.9),
+        spin: new THREE.Vector3(
+          (r4 - 0.5) * 0.35,
+          (r5 - 0.5) * 0.45,
+          (r6 - 0.5) * 0.25,
+        ),
+      });
+    }
+
+    // 5 cols x 4 rows clean table for the 20 valid records.
+    const tTargets: THREE.Vector3[] = [];
+    for (let rank = 0; rank < VALID_LIST.length; rank += 1) {
+      const col = rank % 5;
+      const row = Math.floor(rank / 5);
+      tTargets.push(
+        new THREE.Vector3(
+          TABLE_ORIGIN.x + (col - 2) * 0.72,
+          TABLE_ORIGIN.y + (1.5 - row) * 0.36,
+          TABLE_ORIGIN.z,
+        ),
+      );
+    }
+
+    // 3 shelf tiers for the 20 valid medicine boxes (leaving front-left middle open for hero).
+    const sTargets: THREE.Vector3[] = [];
+    const tierY = [1.02, 0.28, -0.46];
+    const slots: Array<[number, number]> = [];
+    for (let col = 0; col < 7; col += 1) slots.push([col, 0]);
+    for (let col = 1; col < 7; col += 1) slots.push([col, 1]); // slot (0,1) reserved for hero FEFO box
+    for (let col = 0; col < 7; col += 1) slots.push([col, 2]);
+    for (let rank = 0; rank < VALID_LIST.length; rank += 1) {
+      const [col, tier] = slots[rank];
+      sTargets.push(
+        new THREE.Vector3(
+          SHELF_CENTER.x + (col - 3) * 0.68,
+          tierY[tier] + 0.16,
+          SHELF_CENTER.z + 0.08,
+        ),
+      );
+    }
+
+    // Insight: 10 ascending bars (ranks 0..9) + 10 accent cap slabs (ranks 10..19)
+    const iTargets: Array<{ pos: THREE.Vector3; scale: THREE.Vector3; isCap: boolean }> = [];
+    for (let rank = 0; rank < 10; rank += 1) {
+      const barH = BAR_HEIGHTS[rank];
+      const bx = INSIGHT_CENTER.x + (rank - 4.5) * 0.42;
+      iTargets.push({
+        pos: new THREE.Vector3(bx, INSIGHT_CENTER.y + barH * 0.5, INSIGHT_CENTER.z),
+        scale: new THREE.Vector3(0.5, barH / 0.24, 1.32),
+        isCap: false,
+      });
+    }
+    for (let rank = 10; rank < 20; rank += 1) {
+      const idx = rank - 10;
+      const barH = BAR_HEIGHTS[idx];
+      const bx = INSIGHT_CENTER.x + (idx - 4.5) * 0.42;
+      iTargets.push({
+        pos: new THREE.Vector3(bx, INSIGHT_CENTER.y + barH + 0.045, INSIGHT_CENTER.z),
+        scale: new THREE.Vector3(0.51, 0.26, 1.34),
+        isCap: true,
+      });
+    }
+
+    return {
+      cameraRig: rig,
+      recordCurve: recCurve,
+      blockGeo: bGeo,
+      blockMat: bMat,
+      shardGeo: sGeo,
+      shardMat: sMat,
+      recordCoreGeo: rCoreGeo,
+      recordBandGeo: rBandGeo,
+      haloGeo: hGeo,
+      haloMat: hMat,
+      trailGeo: tGeo,
+      trailMat: tMat,
+      cardFaceGeo: cFaceGeo,
+      cardEdgeGeo: cEdgeGeo,
+      shadowGeo: shGeo,
+      shadowTex: shTex,
+      chaosSeeds: cSeeds,
+      tableTargets: tTargets,
+      shelfTargets: sTargets,
+      insightTargets: iTargets,
     };
-    invalidate();
-  }, [theme, invalidate]);
+  }, []);
 
   useEffect(() => {
-    const itemMats = itemMatRefs.current;
-    const gateGlass = gateGlassMatRef.current;
-    const gateFrameTop = gateFrameTopMatRef.current;
-    const gateFrameBot = gateFrameBotMatRef.current;
-    const shelfTop = shelfTopMatRef.current;
-    const shelfBot = shelfBotMatRef.current;
-    const baselineMat = baselineMatRef.current;
-    const cardTrimMat = cardTrimMatRef.current;
     return () => {
-      unitGeometry.dispose();
-      gateGlassGeo.dispose();
-      gateBarGeo.dispose();
-      shelfGeo.dispose();
-      baselineGeo.dispose();
-      trimGeo.dispose();
-      for (const m of itemMats) m?.dispose();
-      gateGlass?.dispose();
-      gateFrameTop?.dispose();
-      gateFrameBot?.dispose();
-      shelfTop?.dispose();
-      shelfBot?.dispose();
-      baselineMat?.dispose();
-      cardTrimMat?.dispose();
+      blockGeo.dispose();
+      blockMat.dispose();
+      shardGeo.dispose();
+      shardMat.dispose();
+      recordCoreGeo.dispose();
+      recordBandGeo.dispose();
+      haloGeo.dispose();
+      haloMat.dispose();
+      trailGeo.dispose();
+      trailMat.dispose();
+      cardFaceGeo.dispose();
+      cardEdgeGeo.dispose();
+      shadowGeo.dispose();
+      shadowTex.dispose();
     };
-  }, [unitGeometry, gateGlassGeo, gateBarGeo, shelfGeo, baselineGeo, trimGeo]);
+  }, [
+    blockGeo,
+    blockMat,
+    shardGeo,
+    shardMat,
+    recordCoreGeo,
+    recordBandGeo,
+    haloGeo,
+    haloMat,
+    trailGeo,
+    trailMat,
+    cardFaceGeo,
+    cardEdgeGeo,
+    shadowGeo,
+    shadowTex,
+  ]);
 
-  useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const lerpFactor = 1 - Math.exp(-6 * dt);
-    const targetP = Math.min(1, Math.max(0, progressRef.current));
-    if (!snappedRef.current) {
-      snappedRef.current = true;
-      smoothedRef.current = targetP;
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const s = scratchRef.current;
+    const palette = STORY_PALETTES[themeRef.current];
+    const targetP = clamp01(progressRef.current);
+
+    if (!s.snapped) {
+      s.smoothProgress = targetP;
+      s.snapped = true;
+    } else {
+      s.smoothProgress = THREE.MathUtils.damp(s.smoothProgress, targetP, 8.5, delta);
     }
-    const p = THREE.MathUtils.damp(smoothedRef.current, targetP, 5.5, dt);
-    smoothedRef.current = p;
+    if (!paused) {
+      s.idleTime += delta;
+    }
 
-    const tc = targetColorsRef.current;
-    bgColorRef.current?.lerp(tc.bg, lerpFactor);
-    ambientRef.current?.color.lerp(tc.ambientLight, lerpFactor);
-    keyRef.current?.color.lerp(tc.keyLight, lerpFactor);
-    fillRef.current?.color.lerp(tc.fillLight, lerpFactor);
-    gateGlassMatRef.current?.color.lerp(tc.gateGlass, lerpFactor);
-    gateFrameTopMatRef.current?.color.lerp(tc.gateFrame, lerpFactor);
-    gateFrameBotMatRef.current?.color.lerp(tc.gateFrame, lerpFactor);
-    shelfTopMatRef.current?.color.lerp(tc.shelf, lerpFactor);
-    shelfBotMatRef.current?.color.lerp(tc.shelf, lerpFactor);
-    baselineMatRef.current?.color.lerp(tc.shelf, lerpFactor);
-    cardTrimMatRef.current?.color.lerp(tc.warm, lerpFactor);
+    const p = s.smoothProgress;
+    const shouldMountFloor = p >= 0.54 && p <= 0.9;
+    if (shouldMountFloor !== insightMountedRef.current) {
+      insightMountedRef.current = shouldMountFloor;
+      setInsightMounted(shouldMountFloor);
+    }
 
-    // Camera along single authored spline with responsive portrait pullback.
-    curves.positionCurve.getPointAt(p, tmpPos);
-    curves.targetCurve.getPointAt(p, tmpTarget);
+    // 1. Smooth theme & scene hue blending (no remount, no per-frame React state).
+    const lerpRate = 1 - Math.exp(-delta * 6.5);
+    s.targetBg.set(palette.stage);
+    s.bgColor.lerp(s.targetBg, lerpRate);
+    if (bgRef.current) bgRef.current.copy(s.bgColor);
+    if (fogRef.current) {
+      fogRef.current.color.copy(s.bgColor);
+      fogRef.current.near = lerp(fogRef.current.near, palette.fogNear, lerpRate);
+      fogRef.current.far = lerp(fogRef.current.far, palette.fogFar, lerpRate);
+    }
+
+    const huePair = sampleHuePair(p, palette);
+    s.colorA.set(huePair.a);
+    s.colorB.set(huePair.b);
+    s.tempColor.copy(s.colorA).lerp(s.colorB, huePair.t);
+    hueRef.current.lerp(s.tempColor, Math.min(1, lerpRate * 1.4));
+
+    s.blockBase.lerp(s.tempColor.set(palette.blockBase), lerpRate);
+    s.blockAlt.lerp(s.tempColor.set(palette.blockAlt), lerpRate);
+    s.chaosColor.lerp(s.tempColor.set(palette.chaos), lerpRate);
+    s.shelfBody.lerp(s.tempColor.set(palette.shelfBody), lerpRate);
+    s.shelfRail.lerp(s.tempColor.set(palette.shelfRail), lerpRate);
+    s.hemiSky.lerp(s.tempColor.set(palette.hemiSky), lerpRate);
+    s.hemiGround.lerp(s.tempColor.set(palette.hemiGround), lerpRate);
+    s.keyLight.lerp(s.tempColor.set(palette.keyLight), lerpRate);
+    s.fillLight.lerp(s.tempColor.set(palette.fillLight), lerpRate);
+    s.cardFace.lerp(s.tempColor.set(palette.deliveryCard), lerpRate);
+    s.cardEdge.lerp(s.tempColor.set(palette.deliveryEdge), lerpRate);
+    s.openingCore.lerp(s.tempColor.set(palette.openingCore), lerpRate);
+
+    if (hemiRef.current) {
+      hemiRef.current.color.copy(s.hemiSky);
+      hemiRef.current.groundColor.copy(s.hemiGround);
+      hemiRef.current.intensity = palette.isDark ? 1.15 : 1.45;
+    }
+    if (keyLightRef.current) {
+      keyLightRef.current.color.copy(s.keyLight);
+      keyLightRef.current.intensity = palette.isDark ? 2.1 : 1.65;
+    }
+    if (fillLightRef.current) {
+      fillLightRef.current.color.copy(s.fillLight);
+      fillLightRef.current.intensity = palette.isDark ? 1.05 : 0.85;
+    }
+    if (rimLightRef.current) {
+      rimLightRef.current.color.copy(hueRef.current);
+      rimLightRef.current.intensity = palette.isDark ? 2.85 : 1.4;
+    }
+
+    // 2. Smooth continuous camera curve + subtle pointer drift (zero shake).
     const aspect = state.size.width / Math.max(1, state.size.height);
-    const pullback = aspect < 0.85 ? 1.38 : aspect < 1.1 ? 1.16 : 1.0;
-    tmpOffset.copy(tmpPos).sub(tmpTarget).multiplyScalar(pullback);
-    state.camera.position.copy(tmpTarget).add(tmpOffset);
-    state.camera.position.x += pointerRef.current.x * 0.28;
-    state.camera.position.y += -pointerRef.current.y * 0.18;
-    state.camera.lookAt(tmpTarget);
+    const desiredFov = cameraRig.sample(p, aspect, s.desiredPos, s.desiredTarget);
+    const pointerAmt = paused || isMobile ? 0 : 0.24;
+    s.desiredPos.x += pointerRef.current.x * pointerAmt;
+    s.desiredPos.y -= pointerRef.current.y * pointerAmt * 0.65;
 
-    // Phase weights:
-    // 1 -> 2 Cleaning (0.14..0.34)
-    // 2 -> 3 Pharmacy (0.36..0.52)
-    // FEFO slide-out (0.45..0.57)
-    // 3 -> 4 Insight bars (0.58..0.75)
-    // 4 -> 5 Delivery card (0.78..0.94)
-    const toTable = rangeProgress(p, 0.14, 0.34);
-    const toShelf = rangeProgress(p, 0.36, 0.52);
-    const fefoOut = rangeProgress(p, 0.45, 0.57);
-    const toBars = rangeProgress(p, 0.58, 0.75);
-    const toCard = rangeProgress(p, 0.78, 0.94);
+    s.camPos.x = THREE.MathUtils.damp(s.camPos.x, s.desiredPos.x, 9, delta);
+    s.camPos.y = THREE.MathUtils.damp(s.camPos.y, s.desiredPos.y, 9, delta);
+    s.camPos.z = THREE.MathUtils.damp(s.camPos.z, s.desiredPos.z, 9, delta);
+    s.camTarget.x = THREE.MathUtils.damp(s.camTarget.x, s.desiredTarget.x, 9, delta);
+    s.camTarget.y = THREE.MathUtils.damp(s.camTarget.y, s.desiredTarget.y, 9, delta);
+    s.camTarget.z = THREE.MathUtils.damp(s.camTarget.z, s.desiredTarget.z, 9, delta);
 
-    // Props visibility (gate, shelves, baseline, card trim)
-    const gateOpacity =
-      rangeProgress(p, 0.14, 0.22) * (1 - rangeProgress(p, 0.36, 0.44));
-    if (gateGlassMatRef.current) {
-      gateGlassMatRef.current.opacity =
-        gateOpacity * (themeRef.current === 'dark' ? 0.34 : 0.28);
+    state.camera.position.copy(s.camPos);
+    state.camera.lookAt(s.camTarget);
+    if (state.camera instanceof THREE.PerspectiveCamera) {
+      const nextFov = THREE.MathUtils.damp(s.currentFov, desiredFov, 7, delta);
+      if (Math.abs(nextFov - state.camera.fov) > 0.01) {
+        s.currentFov = nextFov;
+        state.camera.fov = nextFov;
+        state.camera.updateProjectionMatrix();
+      }
     }
-    if (gateFrameTopMatRef.current) {
-      gateFrameTopMatRef.current.opacity = gateOpacity * 0.82;
+
+    // 3. Hero Record (always brightest object) + halo + parametric trail.
+    sampleRecordPosition(recordCurve, p, s.recordPos);
+    if (!paused) {
+      const breathe = Math.sin(s.idleTime * 2.1) * 0.035;
+      s.recordPos.y += breathe * (1 - rangeProgress(p, 0.9, 0.97));
     }
-    if (gateFrameBotMatRef.current) {
-      gateFrameBotMatRef.current.opacity = gateOpacity * 0.82;
+
+    const deliveryUnfold = rangeProgress(p, 0.9, 0.99);
+    const pharmacyBox =
+      rangeProgress(p, 0.42, 0.49) * (1 - rangeProgress(p, 0.6, 0.67));
+    const ignition = smooth01((p + 0.02) / 0.06);
+
+    if (recordGroupRef.current) {
+      recordGroupRef.current.position.copy(s.recordPos);
+      const scaleOut = 1 - rangeProgress(p, 0.93, 0.985);
+      const sx = lerp(1.0, 0.88, pharmacyBox) * lerp(1.0, 3.6, deliveryUnfold) * scaleOut;
+      const sy = lerp(1.0, 2.05, pharmacyBox) * lerp(1.0, 5.2, deliveryUnfold) * scaleOut;
+      const sz = lerp(1.0, 2.3, pharmacyBox) * lerp(1.0, 0.35, deliveryUnfold) * scaleOut;
+      recordGroupRef.current.scale.set(
+        Math.max(0.001, sx * lerp(0.88, 1.0, ignition)),
+        Math.max(0.001, sy * lerp(0.88, 1.0, ignition)),
+        Math.max(0.001, sz * lerp(0.88, 1.0, ignition)),
+      );
+      recordGroupRef.current.rotation.set(
+        Math.sin(p * Math.PI * 4) * 0.1 * (1 - deliveryUnfold),
+        Math.cos(p * Math.PI * 2) * 0.16 * (1 - deliveryUnfold),
+        paused ? 0 : Math.sin(s.idleTime * 1.4) * 0.04 * (1 - deliveryUnfold),
+      );
     }
+
+    if (recordCoreMatRef.current) {
+      recordCoreMatRef.current.color.copy(s.openingCore);
+      recordCoreMatRef.current.emissive.copy(
+        palette.isDark ? s.openingCore : hueRef.current,
+      );
+      recordCoreMatRef.current.emissiveIntensity = palette.isDark
+        ? lerp(1.6, 1.1, deliveryUnfold)
+        : lerp(0.32, 0.15, deliveryUnfold);
+    }
+    if (recordBandMatRef.current) {
+      recordBandMatRef.current.color.copy(hueRef.current);
+      recordBandMatRef.current.emissive.copy(hueRef.current);
+      recordBandMatRef.current.emissiveIntensity = palette.isDark ? 1.5 : 0.45;
+    }
+
+    if (haloRef.current) {
+      haloRef.current.position.copy(s.recordPos);
+      haloRef.current.lookAt(state.camera.position);
+      const pulse = paused ? 1.0 : 1.0 + Math.sin(s.idleTime * 2.6) * 0.08;
+      const hScale = lerp(1.35, 0.9, pharmacyBox) * (1 - deliveryUnfold * 0.65) * pulse;
+      haloRef.current.scale.setScalar(Math.max(0.001, hScale));
+      const hMatInst = haloRef.current.material;
+      if (hMatInst instanceof THREE.ShaderMaterial) {
+        hMatInst.blending = palette.isDark
+          ? THREE.AdditiveBlending
+          : THREE.NormalBlending;
+        hMatInst.uniforms.uColor.value.copy(hueRef.current);
+        hMatInst.uniforms.uOpacity.value =
+          (palette.isDark ? 0.72 : 0.34) * (1 - deliveryUnfold);
+      }
+    }
+
+    // Parametric trail ribbon — strictly derived from progress minus offset so reverse scrub is exact!
+    if (trailRef.current) {
+      const posAttr = trailGeo.getAttribute('position') as THREE.BufferAttribute;
+      const trailOpacity =
+        smooth01((p - 0.015) / 0.05) * (1 - smooth01((p - 0.9) / 0.06));
+      trailRef.current.visible = trailOpacity > 0.01;
+      if (trailRef.current.visible) {
+        const tailSpan = 0.052;
+        for (let i = 0; i <= TRAIL_SEGMENTS; i += 1) {
+          const frac = i / TRAIL_SEGMENTS;
+          const sp = Math.max(0, p - frac * tailSpan);
+          const np = Math.max(0, sp - 0.004);
+          sampleRecordPosition(recordCurve, sp, s.trailPt);
+          sampleRecordPosition(recordCurve, np, s.trailNext);
+          s.tangent.copy(s.trailPt).sub(s.trailNext);
+          if (s.tangent.lengthSq() < 1e-6) s.tangent.set(0, 1, 0);
+          s.tangent.normalize();
+          s.viewDir.copy(state.camera.position).sub(s.trailPt).normalize();
+          s.side.crossVectors(s.tangent, s.viewDir).normalize();
+          const halfWidth = (1 - frac * 0.88) * 0.095;
+          posAttr.setXYZ(
+            i * 2,
+            s.trailPt.x + s.side.x * halfWidth,
+            s.trailPt.y + s.side.y * halfWidth,
+            s.trailPt.z + s.side.z * halfWidth,
+          );
+          posAttr.setXYZ(
+            i * 2 + 1,
+            s.trailPt.x - s.side.x * halfWidth,
+            s.trailPt.y - s.side.y * halfWidth,
+            s.trailPt.z - s.side.z * halfWidth,
+          );
+        }
+        posAttr.needsUpdate = true;
+        const tMatInst = trailRef.current.material;
+        if (tMatInst instanceof THREE.ShaderMaterial) {
+          tMatInst.blending = palette.isDark
+            ? THREE.AdditiveBlending
+            : THREE.NormalBlending;
+          tMatInst.uniforms.uColor.value.copy(hueRef.current);
+          tMatInst.uniforms.uOpacity.value =
+            trailOpacity * (palette.isDark ? 0.85 : 0.58);
+        }
+      }
+    }
+
+    // 4. Single InstancedMesh (30 blocks) morphing across every scene with wave stagger.
+    const blocks = blocksRef.current;
+    const shards = shardsRef.current;
+    if (blocks) {
+      for (let i = 0; i < BLOCK_COUNT; i += 1) {
+        const stagger = (i / BLOCK_COUNT) * 0.04;
+        const burst = rangeProgress(p, 0.04 + stagger * 0.6, 0.12 + stagger * 0.7);
+        const seed = chaosSeeds[i];
+
+        const floatX = paused ? 0 : Math.sin(s.idleTime * 0.85 + i * 0.7) * 0.06;
+        const floatY = paused ? 0 : Math.cos(s.idleTime * 0.95 + i * 0.55) * 0.07;
+        const spinT = paused ? 0 : s.idleTime;
+
+        const isBad = BAD_ROWS.has(i);
+        if (isBad) {
+          const toGate = rangeProgress(p, 0.21 + stagger * 0.5, 0.31 + stagger * 0.5);
+          const reject = rangeProgress(p, 0.29 + stagger * 0.4, 0.41 + stagger * 0.4);
+          const badIdx = BAD_RANK.get(i) ?? 0;
+
+          s.dummyPos.set(
+            lerp(s.recordPos.x, seed.pos.x + floatX, burst),
+            lerp(s.recordPos.y, seed.pos.y + floatY, burst),
+            lerp(s.recordPos.z, seed.pos.z, burst),
+          );
+          const gateTargetX = GATE_CENTER.x + ((badIdx % 5) - 2) * 0.42;
+          const gateTargetY = GATE_CENTER.y + (Math.floor(badIdx / 5) - 0.5) * 0.36;
+          s.dummyPos.x = lerp(s.dummyPos.x, gateTargetX, toGate);
+          s.dummyPos.y = lerp(s.dummyPos.y, gateTargetY, toGate);
+          s.dummyPos.z = lerp(s.dummyPos.z, GATE_CENTER.z + 0.35, toGate);
+
+          // Rejected rows break outward and drop downward cleanly off-frame.
+          s.dummyPos.x += (badIdx % 2 === 0 ? -1 : 1) * reject * (0.9 + (badIdx % 3) * 0.35);
+          s.dummyPos.y -= reject * reject * 3.8;
+          s.dummyPos.z += reject * 0.75;
+
+          const baseScale = Math.max(0.001, burst * (1 - reject));
+          s.dummyScale.set(baseScale, baseScale, baseScale);
+          s.dummyRot.set(
+            seed.rot.x + spinT * seed.spin.x + reject * 1.4,
+            seed.rot.y + spinT * seed.spin.y - reject * 1.1,
+            seed.rot.z + spinT * seed.spin.z + reject * 2.2,
+          );
+
+          // Tint clearly in chaos coral/crimson so invalid rows pop.
+          s.tempColor.copy(s.chaosColor);
+          blocks.setColorAt(i, s.tempColor);
+
+          // Fracture shard companion mesh splits off at the scanning ring.
+          if (shards) {
+            if (reject > 0.02 && reject < 0.98) {
+              const sScale = Math.sin(reject * Math.PI) * 0.95;
+              s.dummyQuat.setFromEuler(
+                new THREE.Euler(reject * 2.4, -reject * 2.0, badIdx),
+              );
+              s.dummyMat.compose(
+                new THREE.Vector3(
+                  s.dummyPos.x + (badIdx % 2 === 0 ? 0.28 : -0.28) * reject * 1.8,
+                  s.dummyPos.y + 0.2 * reject,
+                  s.dummyPos.z + 0.25 * reject,
+                ),
+                s.dummyQuat,
+                new THREE.Vector3(sScale, sScale, sScale),
+              );
+              shards.setMatrixAt(badIdx, s.dummyMat);
+              shards.setColorAt(badIdx, s.chaosColor);
+            } else {
+              s.dummyMat.makeScale(0.001, 0.001, 0.001);
+              shards.setMatrixAt(badIdx, s.dummyMat);
+            }
+          }
+        } else {
+          const rank = VALID_RANK.get(i) ?? 0;
+          const wave = (rank / VALID_LIST.length) * 0.045;
+          const toTable = rangeProgress(p, 0.24 + wave, 0.39 + wave);
+          const toShelf = rangeProgress(p, 0.42 + wave, 0.54 + wave);
+          const toInsight = rangeProgress(p, 0.62 + wave, 0.74 + wave);
+          const toSpiral = rangeLinear(p, 0.8 + wave * 0.5, 0.91 + wave * 0.3);
+          const spiralEase = smooth01(toSpiral);
+          const vanish = rangeProgress(p, 0.91, 0.96);
+
+          // Start: Chaos
+          let bx = lerp(s.recordPos.x, seed.pos.x + floatX, burst);
+          let by = lerp(s.recordPos.y, seed.pos.y + floatY, burst);
+          let bz = lerp(s.recordPos.z, seed.pos.z, burst);
+
+          let sx = 1.0;
+          let sy = 1.0;
+          let sz = 1.0;
+
+          let rx = seed.rot.x + spinT * seed.spin.x * (1 - toTable);
+          let ry = seed.rot.y + spinT * seed.spin.y * (1 - toTable);
+          let rz = seed.rot.z + spinT * seed.spin.z * (1 - toTable);
+
+          // Blend into Gate Table (5x4)
+          const tbl = tableTargets[rank];
+          bx = lerp(bx, tbl.x, toTable);
+          by = lerp(by, tbl.y, toTable);
+          bz = lerp(bz, tbl.z, toTable);
+          rx = lerp(rx, 0, toTable);
+          ry = lerp(ry, 0, toTable);
+          rz = lerp(rz, 0, toTable);
+
+          // Blend into Pharmacy Shelves (medicine boxes)
+          const shf = shelfTargets[rank];
+          bx = lerp(bx, shf.x, toShelf);
+          by = lerp(by, shf.y, toShelf);
+          bz = lerp(bz, shf.z, toShelf);
+          sx = lerp(sx, 0.86, toShelf);
+          sy = lerp(sy, 1.85, toShelf);
+          sz = lerp(sz, 1.42, toShelf);
+
+          // Blend into Insight Bars over reflective floor
+          const ins = insightTargets[rank];
+          bx = lerp(bx, ins.pos.x, toInsight);
+          by = lerp(by, ins.pos.y, toInsight);
+          bz = lerp(bz, ins.pos.z, toInsight);
+          sx = lerp(sx, ins.scale.x, toInsight);
+          sy = lerp(sy, ins.scale.y, toInsight);
+          sz = lerp(sz, ins.scale.z, toInsight);
+
+          // Collapse: spiral smoothly into single record at DELIVERY_CENTER
+          if (toSpiral > 0) {
+            const dx = bx - DELIVERY_CENTER.x;
+            const dz = bz - DELIVERY_CENTER.z;
+            const radius = Math.hypot(dx, dz) * (1 - spiralEase);
+            const theta = Math.atan2(dz, dx) + spiralEase * Math.PI * 2.5 + rank * 0.08;
+            bx = DELIVERY_CENTER.x + Math.cos(theta) * radius;
+            bz = DELIVERY_CENTER.z + Math.sin(theta) * radius;
+            by = lerp(by, DELIVERY_CENTER.y, spiralEase);
+            ry += spiralEase * Math.PI * 1.4;
+          }
+
+          const finalScale = Math.max(0.001, burst * (1 - vanish));
+          s.dummyPos.set(bx, by, bz);
+          s.dummyScale.set(sx * finalScale, sy * finalScale, sz * finalScale);
+          s.dummyRot.set(rx, ry, rz);
+
+          // Readable slate/porcelain body blended gently with scene hue (zero dark crush).
+          const isCap = ins.isCap && toInsight > 0.35;
+          const baseCol = rank % 3 === 0 ? s.blockAlt : s.blockBase;
+          s.tempColor.copy(baseCol).lerp(hueRef.current, isCap ? 0.88 : palette.isDark ? 0.32 : 0.24);
+          blocks.setColorAt(i, s.tempColor);
+        }
+
+        s.dummyQuat.setFromEuler(s.dummyRot);
+        s.dummyMat.compose(s.dummyPos, s.dummyQuat, s.dummyScale);
+        blocks.setMatrixAt(i, s.dummyMat);
+      }
+      blocks.instanceMatrix.needsUpdate = true;
+      if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
+      if (shards) {
+        shards.instanceMatrix.needsUpdate = true;
+        if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
+      }
+    }
+
+    // 5. Gate glass scanning ring (20-45%)
     if (gateGroupRef.current) {
-      gateGroupRef.current.visible = gateOpacity > 0.01;
+      const gateVis =
+        rangeProgress(p, 0.2, 0.27) * (1 - rangeProgress(p, 0.39, 0.46));
+      gateGroupRef.current.visible = gateVis > 0.01;
+      gateGroupRef.current.scale.setScalar(Math.max(0.001, gateVis));
+      if (gateRingMatRef.current) {
+        gateRingMatRef.current.color.copy(hueRef.current);
+        gateRingMatRef.current.emissive.copy(hueRef.current);
+        gateRingMatRef.current.emissiveIntensity = palette.isDark ? 0.7 : 0.32;
+      }
+      if (gateScanMatRef.current && gateScanRef.current) {
+        gateScanMatRef.current.color.copy(hueRef.current);
+        gateScanMatRef.current.opacity = gateVis * (palette.isDark ? 0.85 : 0.58);
+        gateScanRef.current.rotation.z = paused ? 0 : s.idleTime * 0.6;
+      }
     }
 
-    const shelfOpacity =
-      rangeProgress(p, 0.36, 0.44) * (1 - rangeProgress(p, 0.57, 0.65));
-    if (shelfTopMatRef.current) {
-      shelfTopMatRef.current.opacity = shelfOpacity;
-    }
-    if (shelfBotMatRef.current) {
-      shelfBotMatRef.current.opacity = shelfOpacity;
-    }
+    // 6. Pharmacy shelves (38-66%)
     if (shelvesGroupRef.current) {
-      shelvesGroupRef.current.visible = shelfOpacity > 0.01;
-      shelvesGroupRef.current.position.y = lerpVal(-0.22, 0, shelfOpacity);
+      const shelfVis =
+        rangeProgress(p, 0.39, 0.46) * (1 - rangeProgress(p, 0.6, 0.67));
+      shelvesGroupRef.current.visible = shelfVis > 0.01;
+      shelvesGroupRef.current.scale.set(1, Math.max(0.001, shelfVis), 1);
+      if (shelfBodyMatRef.current) shelfBodyMatRef.current.color.copy(s.shelfBody);
+      if (shelfRailMatRef.current) shelfRailMatRef.current.color.copy(s.shelfRail);
     }
 
-    const baselineOpacity =
-      rangeProgress(p, 0.58, 0.66) * (1 - rangeProgress(p, 0.78, 0.86));
-    if (baselineMatRef.current) {
-      baselineMatRef.current.opacity = baselineOpacity;
-    }
-    if (baselineMeshRef.current) {
-      baselineMeshRef.current.visible = baselineOpacity > 0.01;
-    }
-
-    const trimOpacity = rangeProgress(p, 0.86, 0.96);
-    if (cardTrimMatRef.current) {
-      cardTrimMatRef.current.opacity = trimOpacity;
-    }
-    if (cardTrimRef.current) {
-      cardTrimRef.current.visible = trimOpacity > 0.01;
-    }
-
-    const idleTime = state.clock.elapsedTime;
-
-    for (let i = 0; i < ITEM_COUNT; i += 1) {
-      const mesh = itemRefs.current[i];
-      const mat = itemMatRefs.current[i];
-      if (!mesh || !mat) continue;
-
-      if (i >= 8) {
-        // Bad / duplicate CSV rows peel downward & vanish past the cleaning gate.
-        const a = ARRIVAL_POSES[i];
-        const peel = rangeProgress(p, 0.16 + (i - 8) * 0.03, 0.34 + (i - 8) * 0.03);
-        const drift = Math.sin(idleTime * 0.9 + i) * 0.04 * (1 - peel);
-        mesh.position.set(
-          a.pos[0] + (i === 8 ? 1.45 : -1.45) * peel,
-          a.pos[1] + drift - peel * 2.4,
-          a.pos[2] - peel * 1.1,
-        );
-        mesh.rotation.set(
-          a.rot[0] + peel * 0.9,
-          a.rot[1] + peel * 0.55,
-          a.rot[2] + (i === 8 ? 0.8 : -0.8) * peel,
-        );
-        const shrink = Math.max(0.001, 1 - peel);
-        mesh.scale.set(a.scale[0] * shrink, a.scale[1] * shrink, a.scale[2] * shrink);
-        mat.opacity = 1 - peel;
-        mat.color.lerp(tc.tileBad, lerpFactor);
-        mesh.visible = peel < 0.99;
-        continue;
-      }
-
-      const a = ARRIVAL_POSES[i];
-      const tb = TABLE_POSES[i];
-      const sh = SHELF_POSES[i];
-      const barH = BAR_HEIGHTS[i];
-      const barX = -2.1 + i * 0.6;
-      const barY = BAR_BASELINE + barH / 2;
-
-      // Blend pose continuously across 1 -> 2 -> 3 -> 4 -> 5
-      const bob = Math.sin(idleTime * 0.85 + i * 0.9) * 0.05 * (1 - toTable);
-      let x = lerpVal(a.pos[0], tb.pos[0], toTable);
-      let y = lerpVal(a.pos[1] + bob, tb.pos[1], toTable);
-      let z = lerpVal(a.pos[2], tb.pos[2], toTable);
-      let rx = lerpVal(a.rot[0], tb.rot[0], toTable);
-      let ry = lerpVal(a.rot[1], tb.rot[1], toTable);
-      let rz = lerpVal(a.rot[2], tb.rot[2], toTable);
-      let sx = lerpVal(a.scale[0], tb.scale[0], toTable);
-      let sy = lerpVal(a.scale[1], tb.scale[1], toTable);
-      let sz = lerpVal(a.scale[2], tb.scale[2], toTable);
-
-      // 2 -> 3 Pharmacy shelves & boxes
-      x = lerpVal(x, sh.pos[0], toShelf);
-      y = lerpVal(y, sh.pos[1], toShelf);
-      z = lerpVal(z, sh.pos[2] + (i === 0 ? fefoOut * 1.15 : 0), toShelf);
-      rx = lerpVal(rx, sh.rot[0], toShelf);
-      ry = lerpVal(ry, sh.rot[1], toShelf);
-      rz = lerpVal(rz, sh.rot[2], toShelf);
-      sx = lerpVal(sx, sh.scale[0], toShelf);
-      sy = lerpVal(sy, sh.scale[1], toShelf);
-      sz = lerpVal(sz, sh.scale[2], toShelf);
-
-      // 3 -> 4 Insight bars (no figures, illustrative growth)
-      x = lerpVal(x, barX, toBars);
-      y = lerpVal(y, barY, toBars);
-      z = lerpVal(z, 0, toBars);
-      sx = lerpVal(sx, 0.42, toBars);
-      sy = lerpVal(sy, barH, toBars);
-      sz = lerpVal(sz, 0.42, toBars);
-
-      // 4 -> 5 Delivery card (items 1..7 fold into record 0; record 0 unfolds into identity card)
-      if (i === 0) {
-        x = lerpVal(x, 0, toCard);
-        y = lerpVal(y, 0, toCard);
-        z = lerpVal(z, 0, toCard);
-        rx = lerpVal(rx, 0, toCard);
-        ry = lerpVal(ry, Math.sin(idleTime * 0.45) * 0.04 * toCard, toCard);
-        rz = lerpVal(rz, 0, toCard);
-        sx = lerpVal(sx, 3.25, toCard);
-        sy = lerpVal(sy, 1.92, toCard);
-        sz = lerpVal(sz, 0.14, toCard);
-        mesh.visible = true;
+    // 7. Soft contact shadow disc (Pharmacy / Insight / Delivery)
+    if (shadowDiscRef.current && shadowDiscMatRef.current) {
+      const sPharm = rangeProgress(p, 0.44, 0.5) * (1 - rangeProgress(p, 0.6, 0.66));
+      const sIns = rangeProgress(p, 0.64, 0.72) * (1 - rangeProgress(p, 0.82, 0.89));
+      const sDel = rangeProgress(p, 0.92, 0.98);
+      const vis = Math.max(sPharm * 0.65, sIns * 0.8, sDel * 0.55);
+      shadowDiscRef.current.visible = vis > 0.02;
+      shadowDiscMatRef.current.opacity = vis * (palette.isDark ? 0.48 : 0.28);
+      if (sPharm > 0.1) {
+        shadowDiscRef.current.position.set(1.15, -0.78, -2.55);
+        shadowDiscRef.current.scale.set(0.6, 0.5, 1);
+      } else if (sDel > 0.1) {
+        shadowDiscRef.current.position.set(DELIVERY_CENTER.x, -1.25, DELIVERY_CENTER.z);
+        shadowDiscRef.current.scale.set(0.95, 0.55, 1);
       } else {
-        const fold = Math.max(0.001, 1 - toCard);
-        x = lerpVal(x, 0, toCard);
-        y = lerpVal(y, 0, toCard);
-        z = lerpVal(z, -0.08, toCard);
-        sx *= fold;
-        sy *= fold;
-        sz *= fold;
-        mesh.visible = toCard < 0.985;
+        shadowDiscRef.current.position.set(INSIGHT_CENTER.x, INSIGHT_CENTER.y + 0.01, INSIGHT_CENTER.z);
+        shadowDiscRef.current.scale.set(1.25, 0.85, 1);
       }
+    }
 
-      mesh.position.set(x, y, z);
-      mesh.rotation.set(rx, ry, rz);
-      mesh.scale.set(sx, sy, sz);
-
-      // Smoothly transition item colors across phases & themes
-      if (i === 0) {
-        const target = toCard > 0.45 ? tc.cardFace : tc.warm;
-        mat.color.lerp(target, lerpFactor);
-      } else if (toBars > 0.4) {
-        mat.color.lerp(i === 7 ? tc.barAccent : tc.barBase, lerpFactor);
-      } else if (toShelf > 0.4) {
-        mat.color.lerp(i % 2 === 0 ? tc.boxBody : tc.boxAccent, lerpFactor);
-      } else {
-        mat.color.lerp(i % 2 === 0 ? tc.tileValid : tc.tileAlt, lerpFactor);
+    // 8. Delivery unfolded white glass card with coral/crimson rim
+    if (cardGroupRef.current) {
+      cardGroupRef.current.visible = deliveryUnfold > 0.01;
+      const cardPop = smooth01(deliveryUnfold);
+      cardGroupRef.current.scale.set(
+        Math.max(0.001, cardPop),
+        Math.max(0.001, lerp(0.18, 1.0, cardPop)),
+        Math.max(0.001, cardPop),
+      );
+      cardGroupRef.current.rotation.set(
+        paused ? 0 : pointerRef.current.y * -0.045,
+        paused ? 0 : pointerRef.current.x * 0.065,
+        0,
+      );
+      if (cardFaceMatRef.current) {
+        cardFaceMatRef.current.color.copy(s.cardFace);
+        cardFaceMatRef.current.emissive.copy(s.cardFace);
+        cardFaceMatRef.current.emissiveIntensity = palette.isDark ? 0.28 : 0.08;
+      }
+      if (cardEdgeMatRef.current) {
+        cardEdgeMatRef.current.color.copy(s.cardEdge);
+        cardEdgeMatRef.current.emissive.copy(s.cardEdge);
+        cardEdgeMatRef.current.emissiveIntensity = palette.isDark ? 1.35 : 0.45;
       }
     }
   });
 
+  const palette = STORY_PALETTES[theme];
+
   return (
     <>
-      <color ref={bgColorRef} attach="background" args={[initialPalette.background]} />
+      <color ref={bgRef} attach="background" args={[palette.stage]} />
+      <fog ref={fogRef} attach="fog" args={[palette.stage, palette.fogNear, palette.fogFar]} />
 
-      <ambientLight ref={ambientRef} intensity={0.98} color={initialPalette.ambientLight} />
-      <directionalLight
-        ref={keyRef}
-        position={[4.5, 6.5, 5.5]}
-        intensity={1.2}
-        color={initialPalette.keyLight}
+      {/* Three-point lighting + strong scene-hued rim light so dark faces stay clear */}
+      <hemisphereLight
+        ref={hemiRef}
+        args={[palette.hemiSky, palette.hemiGround, palette.isDark ? 1.15 : 1.45]}
       />
       <directionalLight
-        ref={fillRef}
-        position={[-5, 2.5, 4]}
-        intensity={0.5}
-        color={initialPalette.fillLight}
+        ref={keyLightRef}
+        position={[5.5, 6.2, 6.0]}
+        intensity={palette.isDark ? 2.1 : 1.65}
+        color={palette.keyLight}
+      />
+      <directionalLight
+        ref={fillLightRef}
+        position={[-6.0, 2.2, 4.0]}
+        intensity={palette.isDark ? 1.05 : 0.85}
+        color={palette.fillLight}
+      />
+      <directionalLight
+        ref={rimLightRef}
+        position={[-4.2, 5.4, -9.5]}
+        intensity={palette.isDark ? 2.85 : 1.4}
+        color={palette.chaos}
       />
 
+      {/* Screen-space 2px x 5-8px capsule dash particles behind the stage */}
       <StoryParticles
         count={particleCount}
-        targetColorsRef={particleColorsRef}
+        paused={paused}
+        hueRef={hueRef}
         pointerRef={pointerRef}
       />
 
-      {/* Morphing record/tile/box/bar/card geometry set */}
-      {Array.from({ length: ITEM_COUNT }, (_, i) => {
-        const baseColor =
-          i === 0
-            ? initialPalette.warm
-            : i >= 8
-              ? initialPalette.tileBad
-              : i % 2 === 0
-                ? initialPalette.tileValid
-                : initialPalette.tileAlt;
-        return (
-          <mesh
-            key={i}
-            ref={(el) => {
-              itemRefs.current[i] = el;
-            }}
-            geometry={unitGeometry}
-          >
-            <meshStandardMaterial
-              ref={(el) => {
-                itemMatRefs.current[i] = el;
-              }}
-              color={baseColor}
-              roughness={0.82}
-              metalness={0.05}
-              transparent={i >= 8}
-              opacity={1}
-            />
-          </mesh>
-        );
-      })}
+      {/* Single continuous InstancedMesh morphing across all scenes */}
+      <instancedMesh ref={blocksRef} args={[blockGeo, blockMat, BLOCK_COUNT]} />
 
-      {/* Scene 2 matte translucent glass gate */}
-      <group ref={gateGroupRef} position={[0, 0, 0]} visible={false}>
-        <mesh geometry={gateGlassGeo}>
+      {/* Gate fracture shards for rejected rows */}
+      <instancedMesh ref={shardsRef} args={[shardGeo, shardMat, BAD_LIST.length]} />
+
+      {/* Gate glass scanning ring */}
+      <group
+        ref={gateGroupRef}
+        position={[GATE_CENTER.x, GATE_CENTER.y, GATE_CENTER.z]}
+        rotation={[0, -0.35, 0]}
+        visible={false}
+      >
+        <mesh>
+          <torusGeometry args={[1.38, 0.08, 24, 64]} />
           <meshPhysicalMaterial
-            ref={gateGlassMatRef}
-            color={initialPalette.gateGlass}
-            roughness={0.36}
-            metalness={0.02}
+            ref={gateRingMatRef}
+            color={palette.gate}
+            emissive={palette.gate}
+            emissiveIntensity={palette.isDark ? 0.7 : 0.32}
+            roughness={0.14}
+            metalness={0.15}
             transparent
-            opacity={0}
+            opacity={0.78}
+            clearcoat={1}
+          />
+        </mesh>
+        <mesh ref={gateScanRef}>
+          <ringGeometry args={[1.21, 1.255, 64]} />
+          <meshBasicMaterial
+            ref={gateScanMatRef}
+            color={palette.gate}
+            transparent
+            opacity={0.75}
+            side={THREE.DoubleSide}
             depthWrite={false}
           />
         </mesh>
-        <mesh geometry={gateBarGeo} position={[0, 1.32, 0]}>
+      </group>
+
+      {/* Pharmacy shelves (3 tiers) */}
+      <group
+        ref={shelvesGroupRef}
+        position={[SHELF_CENTER.x, SHELF_CENTER.y, SHELF_CENTER.z]}
+        visible={false}
+      >
+        {[0.6, -0.14, -0.88].map((yPos) => (
+          <group key={yPos} position={[0, yPos, 0]}>
+            <mesh>
+              <boxGeometry args={[5.0, 0.08, 0.72]} />
+              <meshStandardMaterial
+                ref={yPos === 0.6 ? shelfBodyMatRef : undefined}
+                color={palette.shelfBody}
+                roughness={0.55}
+                metalness={0.16}
+              />
+            </mesh>
+            <mesh position={[0, 0.015, 0.365]}>
+              <boxGeometry args={[5.0, 0.04, 0.03]} />
+              <meshStandardMaterial
+                ref={yPos === 0.6 ? shelfRailMatRef : undefined}
+                color={palette.shelfRail}
+                roughness={0.4}
+                metalness={0.3}
+              />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[-2.48, -0.12, -0.26]}>
+          <boxGeometry args={[0.1, 2.35, 0.16]} />
+          <meshStandardMaterial color={palette.shelfRail} roughness={0.5} metalness={0.25} />
+        </mesh>
+        <mesh position={[2.48, -0.12, -0.26]}>
+          <boxGeometry args={[0.1, 2.35, 0.16]} />
+          <meshStandardMaterial color={palette.shelfRail} roughness={0.5} metalness={0.25} />
+        </mesh>
+      </group>
+
+      {/* Insight reflective floor — mounted only in [54%, 90%], full reflector desktop-only */}
+      {insightMounted ? (
+        <mesh
+          position={[INSIGHT_CENTER.x, INSIGHT_CENTER.y, INSIGHT_CENTER.z]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <planeGeometry args={[12, 8]} />
+          {!isMobile && useReflector ? (
+            <MeshReflectorMaterial
+              resolution={512}
+              blur={[160, 48]}
+              mixBlur={0.85}
+              mixStrength={palette.isDark ? 0.62 : 0.32}
+              mirror={0.34}
+              roughness={0.34}
+              metalness={0.18}
+              color={palette.floorBase}
+            />
+          ) : (
+            <meshPhysicalMaterial
+              color={palette.floorBase}
+              roughness={0.24}
+              metalness={0.34}
+              clearcoat={0.65}
+              clearcoatRoughness={0.22}
+            />
+          )}
+        </mesh>
+      ) : null}
+
+      {/* Soft procedural contact shadow disc */}
+      <mesh
+        ref={shadowDiscRef}
+        geometry={shadowGeo}
+        rotation={[-Math.PI / 2, 0, 0]}
+        visible={false}
+      >
+        <meshBasicMaterial
+          ref={shadowDiscMatRef}
+          map={shadowTex}
+          transparent
+          opacity={0.38}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Parametric tapered trail ribbon */}
+      <mesh ref={trailRef} geometry={trailGeo} material={trailMat} frustumCulled={false} />
+
+      {/* Volumetric halo behind the hero record */}
+      <mesh ref={haloRef} geometry={haloGeo} material={haloMat} renderOrder={2} />
+
+      {/* Hero glowing data record (always brightest object) */}
+      <group ref={recordGroupRef} renderOrder={3}>
+        <mesh geometry={recordCoreGeo}>
           <meshStandardMaterial
-            ref={gateFrameTopMatRef}
-            color={initialPalette.gateFrame}
-            roughness={0.78}
-            metalness={0.08}
-            transparent
-            opacity={0}
+            ref={recordCoreMatRef}
+            color={palette.openingCore}
+            emissive={palette.isDark ? palette.openingCore : palette.chaos}
+            emissiveIntensity={palette.isDark ? 1.5 : 0.32}
+            roughness={0.2}
+            metalness={0.1}
           />
         </mesh>
-        <mesh geometry={gateBarGeo} position={[0, -1.32, 0]}>
+        <mesh geometry={recordBandGeo}>
           <meshStandardMaterial
-            ref={gateFrameBotMatRef}
-            color={initialPalette.gateFrame}
-            roughness={0.78}
-            metalness={0.08}
-            transparent
-            opacity={0}
+            ref={recordBandMatRef}
+            color={palette.chaos}
+            emissive={palette.chaos}
+            emissiveIntensity={palette.isDark ? 1.4 : 0.4}
+            roughness={0.28}
+            metalness={0.2}
           />
         </mesh>
       </group>
 
-      {/* Scene 3 minimalist matte pharmacy shelves */}
-      <group ref={shelvesGroupRef} visible={false}>
-        <mesh geometry={shelfGeo} position={[0, 0.23, 0]}>
-          <meshStandardMaterial
-            ref={shelfTopMatRef}
-            color={initialPalette.shelf}
-            roughness={0.88}
-            metalness={0.03}
+      {/* Delivery unfolded glass card (white face with coral/crimson glowing edge) */}
+      <group
+        ref={cardGroupRef}
+        position={[DELIVERY_CENTER.x, DELIVERY_CENTER.y, DELIVERY_CENTER.z]}
+        visible={false}
+      >
+        <mesh geometry={cardFaceGeo}>
+          <meshPhysicalMaterial
+            ref={cardFaceMatRef}
+            color={palette.deliveryCard}
+            emissive={palette.deliveryCard}
+            emissiveIntensity={palette.isDark ? 0.28 : 0.08}
+            roughness={0.18}
+            metalness={0.04}
             transparent
-            opacity={0}
+            opacity={0.95}
+            clearcoat={0.9}
           />
         </mesh>
-        <mesh geometry={shelfGeo} position={[0, -0.81, 0]}>
+        <mesh geometry={cardEdgeGeo}>
           <meshStandardMaterial
-            ref={shelfBotMatRef}
-            color={initialPalette.shelf}
-            roughness={0.88}
-            metalness={0.03}
-            transparent
-            opacity={0}
+            ref={cardEdgeMatRef}
+            color={palette.deliveryEdge}
+            emissive={palette.deliveryEdge}
+            emissiveIntensity={palette.isDark ? 1.35 : 0.45}
+            roughness={0.25}
+            metalness={0.15}
           />
         </mesh>
       </group>
-
-      {/* Scene 4 illustrative chart baseline */}
-      <mesh
-        ref={baselineMeshRef}
-        geometry={baselineGeo}
-        position={[0, BAR_BASELINE - 0.04, 0]}
-        visible={false}
-      >
-        <meshStandardMaterial
-          ref={baselineMatRef}
-          color={initialPalette.shelf}
-          roughness={0.86}
-          metalness={0.04}
-          transparent
-          opacity={0}
-        />
-      </mesh>
-
-      {/* Scene 5 warm record accent bar seated at top of delivery card */}
-      <mesh
-        ref={cardTrimRef}
-        geometry={trimGeo}
-        position={[-1.08, 0.64, 0.09]}
-        visible={false}
-      >
-        <meshStandardMaterial
-          ref={cardTrimMatRef}
-          color={initialPalette.warm}
-          roughness={0.72}
-          metalness={0.06}
-          transparent
-          opacity={0}
-        />
-      </mesh>
     </>
   );
 }

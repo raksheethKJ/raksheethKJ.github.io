@@ -74,12 +74,30 @@ export interface StoryCopy {
   openRepository: string;
   noLinkLabel: string;
   fallbackNote: string;
-  arrivalTitle: string;
-  cleaningTitle: string;
+  openingTitle: string;
+  openingLine: string;
+  chaosTitle: string;
+  chaosLine: string;
+  gateTitle: string;
+  gateLine: string;
   pharmacyTitle: string;
+  pharmacyLine: string;
   insightTitle: string;
+  insightLine: string;
+  collapseTitle: string;
+  collapseLine: string;
   deliveryTitle: string;
   deliverySubline: string;
+  viewProjects: string;
+  contactMe: string;
+  progressRailAriaLabel: string;
+  railChaos: string;
+  railGate: string;
+  railPharmacy: string;
+  railInsight: string;
+  railCollapse: string;
+  arrivalTitle: string;
+  cleaningTitle: string;
 }
 
 export interface SectionsCopy {
@@ -260,12 +278,30 @@ export const content: SiteContent = {
     openRepository: 'Open repository',
     noLinkLabel: 'No repository link',
     fallbackNote: 'Static view of the five-stage story.',
-    arrivalTitle: 'Arrival',
-    cleaningTitle: 'Cleaning',
-    pharmacyTitle: 'Pharmacy',
-    insightTitle: 'Insight',
+    openingTitle: 'Every record has a journey.',
+    openingLine: 'Follow one entry through cleaning, storage, and analysis.',
+    chaosTitle: 'Chaos',
+    chaosLine: 'Invalid and duplicate sales rows arrive unsorted.',
+    gateTitle: 'Sales Data Pipeline',
+    gateLine: 'Validates CSV rows, drops duplicates, and loads clean records into SQLite.',
+    pharmacyTitle: 'Mullai Medicals DBMS',
+    pharmacyLine: 'First-expiry-first-out billing, expiry validation, views, and triggers in SQLite.',
+    insightTitle: 'Sales Analysis',
+    insightLine: 'Cleaned sales order data arranged into summary tables and charts.',
+    collapseTitle: 'Collapse',
+    collapseLine: 'Every check folds back into one reliable record.',
     deliveryTitle: 'Delivery',
     deliverySubline: 'Artificial Intelligence and Data Science undergraduate',
+    viewProjects: 'View projects',
+    contactMe: 'Contact me',
+    progressRailAriaLabel: 'Story scenes',
+    railChaos: 'Chaos',
+    railGate: 'Gate',
+    railPharmacy: 'Pharmacy',
+    railInsight: 'Insight',
+    railCollapse: 'Collapse',
+    arrivalTitle: 'Arrival',
+    cleaningTitle: 'Cleaning',
   },
   sections: {
     navAbout: 'About',

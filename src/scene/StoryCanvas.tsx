@@ -15,8 +15,12 @@ export interface StoryCanvasProps {
   theme: Theme;
   progressRef: RefObject<number>;
   active: boolean;
+  paused: boolean;
+  isMobile: boolean;
   particleCount: number;
   onWebglUnavailable: () => void;
+  onViewProjects: () => void;
+  onContact: () => void;
 }
 
 interface ErrorBoundaryState {
@@ -49,12 +53,53 @@ export default function StoryCanvas({
   theme,
   progressRef,
   active,
+  paused,
+  isMobile,
   particleCount,
   onWebglUnavailable,
+  onViewProjects,
+  onContact,
 }: StoryCanvasProps) {
   const pointerRef = useRef({ x: 0, y: 0 });
   const cleanupRef = useRef<(() => void) | null>(null);
   const [contextLost, setContextLost] = useState(false);
+  const [useReflector, setUseReflector] = useState(true);
+  const reflectorActive = !isMobile && useReflector;
+
+  useEffect(() => {
+    if (isMobile || !active || paused || !useReflector) return;
+
+    // Step down off the extra reflection pass if sustained FPS drops under 34fps.
+    let raf = 0;
+    let last = performance.now();
+    let slowMs = 0;
+    let alive = true;
+
+    const tick = (now: number) => {
+      raf = 0;
+      if (!alive || document.hidden) return;
+      const dt = now - last;
+      last = now;
+      if (dt > 0 && dt < 250) {
+        if (dt > 1000 / 34) {
+          slowMs += dt;
+          if (slowMs >= 1500) {
+            setUseReflector(false);
+            return;
+          }
+        } else {
+          slowMs = Math.max(0, slowMs - dt * 0.5);
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => {
+      alive = false;
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [active, isMobile, paused, useReflector]);
 
   useEffect(() => {
     const pointerQuery = window.matchMedia?.('(hover: hover) and (pointer: fine)');
@@ -88,6 +133,10 @@ export default function StoryCanvas({
     };
   }, []);
 
+  const fallback = (
+    <StoryFallback onViewProjects={onViewProjects} onContact={onContact} />
+  );
+
   return (
     <div className="relative h-full w-full">
       <div
@@ -98,10 +147,10 @@ export default function StoryCanvas({
         }
         aria-hidden={contextLost || undefined}
       >
-        <CanvasErrorBoundary onError={onWebglUnavailable} fallback={<StoryFallback />}>
+        <CanvasErrorBoundary onError={onWebglUnavailable} fallback={fallback}>
           <Canvas
             dpr={[1, 1.5]}
-            camera={{ fov: 38, near: 0.1, far: 45, position: [-0.6, 2.2, 8.6] }}
+            camera={{ fov: 36, near: 0.1, far: 50, position: [0, 0.35, 3.6] }}
             frameloop={active && !contextLost ? 'always' : 'demand'}
             gl={{
               antialias: true,
@@ -131,15 +180,16 @@ export default function StoryCanvas({
               progressRef={progressRef}
               pointerRef={pointerRef}
               particleCount={particleCount}
+              paused={paused}
+              isMobile={isMobile}
+              useReflector={reflectorActive}
             />
           </Canvas>
         </CanvasErrorBoundary>
       </div>
 
       {contextLost ? (
-        <div className="absolute inset-0 overflow-y-auto bg-page">
-          <StoryFallback />
-        </div>
+        <div className="absolute inset-0 overflow-y-auto bg-page">{fallback}</div>
       ) : null}
     </div>
   );

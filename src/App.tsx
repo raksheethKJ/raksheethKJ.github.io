@@ -39,7 +39,7 @@ function normalizePath(pathname: string): string {
 }
 
 function HomeScene() {
-  const { scrollToSection } = useSmoothScroll(true);
+  const { scrollToSection, scrollToPosition } = useSmoothScroll(true);
   const storyAnchorRef = useRef<HTMLDivElement>(null);
   const sheetOriginRef = useRef<HTMLElement | null>(null);
   const [activeSection, setActiveSection] = useState<SectionId>('hero');
@@ -148,6 +148,8 @@ function HomeScene() {
         <StorySection
           storyAnchorRef={storyAnchorRef}
           onSkipStory={() => scrollToSection('projects')}
+          onContact={() => scrollToSection('contact')}
+          onScrollToPosition={scrollToPosition}
         />
 
         <AboutSection />

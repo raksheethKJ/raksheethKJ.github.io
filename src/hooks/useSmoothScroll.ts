@@ -8,6 +8,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export interface SmoothScrollApi {
   scrollToSection: (id: string) => void;
+  scrollToPosition: (y: number) => void;
 }
 
 function waitForImages(): Promise<void> {
@@ -139,5 +140,14 @@ export function useSmoothScroll(enabled = true): SmoothScrollApi {
     }
   }, []);
 
-  return { scrollToSection };
+  const scrollToPosition = useCallback((y: number) => {
+    const targetY = Math.max(0, Math.round(y));
+    if (!isMotionReduced() && lenisRef.current) {
+      lenisRef.current.scrollTo(targetY, { duration: 0.9 });
+    } else {
+      window.scrollTo({ top: targetY, behavior: 'auto' });
+    }
+  }, []);
+
+  return { scrollToSection, scrollToPosition };
 }
