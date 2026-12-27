@@ -211,7 +211,7 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
         >
           <div
             ref={bannerParallaxRef}
-            className="absolute -inset-y-16 inset-x-0 scale-[1.08]"
+            className="absolute -inset-y-16 inset-x-0 scale-[1.08] dark:hidden"
           >
             <img
               ref={bannerImgRef}
@@ -224,9 +224,10 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
                   prev >= bannerCandidates.length ? prev : prev + 1,
                 )
               }
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-right mix-blend-multiply opacity-80"
             />
           </div>
+          <div className="mx-auto hidden h-full max-w-6xl border-x border-border/70 dark:block" />
         </div>
       ) : (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">

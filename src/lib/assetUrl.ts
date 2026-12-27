@@ -24,10 +24,17 @@ export function resolveImageCandidates(name: string): {
   baseName: string;
   candidates: string[];
 } {
+  const match = name.match(/\.(webp|jpg|jpeg|png)$/i);
+  const explicitExt = match
+    ? `.${match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase()}`
+    : null;
   const baseName = getImageBaseName(name);
+  const ordered = explicitExt
+    ? [explicitExt, ...IMAGE_EXTENSIONS.filter((ext) => ext !== explicitExt)]
+    : [...IMAGE_EXTENSIONS];
   return {
     baseName,
-    candidates: IMAGE_EXTENSIONS.map((ext) => resolvePublicUrl(`images/${baseName}${ext}`)),
+    candidates: ordered.map((ext) => resolvePublicUrl(`images/${baseName}${ext}`)),
   };
 }
 

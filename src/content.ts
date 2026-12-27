@@ -208,7 +208,8 @@ export const content: SiteContent = {
       description:
         'Command-line tool that validates sales CSV data, loads clean records into SQLite and reports top products by revenue. Handles invalid and duplicate records, uses parameterised SQL, has automated tests.',
       imageName: 'sales-pipeline.png',
-      imageAlt: 'Preview slot for Sales Data Pipeline',
+      imageAlt:
+        'Illustration of a CSV file validated with a check mark and loaded into an SQLite database',
     },
     {
       title: 'Mullai Medicals Database Management System',
@@ -216,7 +217,8 @@ export const content: SiteContent = {
       description:
         'Database for a multi-store medical business: suppliers, medicines, inventory, billing, Schedule H1 records. First-expiry-first-out billing, expiry and prescription validation, views, triggers, reports, automated tests.',
       imageName: 'mullai-medicals.png',
-      imageAlt: 'Preview slot for Mullai Medicals Database Management System',
+      imageAlt:
+        'Illustration of a medicine bottle, capsules, and an expiry calendar highlighting the earliest expiry date',
       link: 'https://github.com/raksheethKJ/jrba-db-412623243033',
     },
     {
@@ -225,7 +227,8 @@ export const content: SiteContent = {
       description:
         'Cleaned and analysed sales order data, presented in summary tables and charts.',
       imageName: 'sales-analysis.png',
-      imageAlt: 'Preview slot for Sales Analysis',
+      imageAlt:
+        'Illustration of a shopping basket with a receipt beside a Sales bar chart panel',
       link: 'https://github.com/raksheethKJ/Supermarket-Sales-Analysis',
     },
   ],
@@ -265,7 +268,7 @@ export const content: SiteContent = {
     viewProjects: 'View projects',
     downloadResume: 'Download resume',
     bannerImageName: 'banner.webp',
-    bannerImageAlt: 'Opening scene backdrop banner',
+    bannerImageAlt: 'Abstract glossy wave shapes framing the right side of the hero banner',
     profileImageName: 'profile.webp',
     profileImageAlt: 'Portrait of K J Raksheeth',
     storyHeading: 'Overview',
