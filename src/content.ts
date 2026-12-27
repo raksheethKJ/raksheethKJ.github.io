@@ -11,6 +11,8 @@ export interface Profile {
   headline: string;
   summary: string;
   email: string;
+  resumeUrl?: string;
+  resumeFileName?: string;
   links: SocialLink[];
 }
 
@@ -98,6 +100,22 @@ export interface KitCopy {
   radiiNote: string;
 }
 
+export interface HeroCopy {
+  dockAriaLabel: string;
+  navHero: string;
+  navStory: string;
+  navProjects: string;
+  navEmail: string;
+  viewProjects: string;
+  downloadResume: string;
+  bannerImageName: string;
+  bannerImageAlt: string;
+  profileImageName: string;
+  profileImageAlt: string;
+  storyHeading: string;
+  projectsHeading: string;
+}
+
 export interface SiteContent {
   profile: Profile;
   skills: SkillGroup[];
@@ -105,6 +123,7 @@ export interface SiteContent {
   education: EducationItem[];
   courses: CourseItem[];
   ui: SiteUiCopy;
+  hero: HeroCopy;
   kit: KitCopy;
 }
 
@@ -208,6 +227,21 @@ export const content: SiteContent = {
     openKitLink: 'Open /kit component showcase',
     backHomeLink: 'Back to home',
     closeLabel: 'Close',
+  },
+  hero: {
+    dockAriaLabel: 'Section navigation',
+    navHero: 'Top',
+    navStory: 'Story',
+    navProjects: 'Projects',
+    navEmail: 'Email',
+    viewProjects: 'View projects',
+    downloadResume: 'Download resume',
+    bannerImageName: 'banner.webp',
+    bannerImageAlt: 'Opening scene backdrop banner',
+    profileImageName: 'profile.webp',
+    profileImageAlt: 'Portrait of K J Raksheeth',
+    storyHeading: 'Overview',
+    projectsHeading: 'Selected projects',
   },
   kit: {
     title: 'Visual system kit',
