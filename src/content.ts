@@ -269,7 +269,7 @@ export const content: SiteContent = {
     downloadResume: 'Download resume',
     bannerImageName: 'banner.webp',
     bannerImageAlt: 'Abstract glossy wave shapes framing the right side of the hero banner',
-    profileImageName: 'profile.webp',
+    profileImageName: 'profile.jpg',
     profileImageAlt: 'Portrait of K J Raksheeth',
     storyHeading: 'Overview',
   },
