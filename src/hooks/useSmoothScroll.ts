@@ -89,6 +89,15 @@ export function useSmoothScroll(enabled = true): SmoothScrollApi {
     };
     motionQuery?.addEventListener('change', onMotionChange);
 
+    let orientTimer = 0;
+    const onOrientationChange = () => {
+      if (orientTimer) window.clearTimeout(orientTimer);
+      orientTimer = window.setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 160);
+    };
+    window.addEventListener('orientationchange', onOrientationChange);
+
     const fontsPromise = document.fonts ? document.fonts.ready : Promise.resolve();
     void Promise.all([fontsPromise, waitForImages()]).then(() => {
       if (cancelled) return;
@@ -107,6 +116,8 @@ export function useSmoothScroll(enabled = true): SmoothScrollApi {
 
     return () => {
       cancelled = true;
+      if (orientTimer) window.clearTimeout(orientTimer);
+      window.removeEventListener('orientationchange', onOrientationChange);
       motionQuery?.removeEventListener('change', onMotionChange);
       teardownLenis();
     };

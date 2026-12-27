@@ -91,7 +91,15 @@ export function CoursesSection() {
           <article
             key={course.title}
             style={{ zIndex: showOpen ? 10 : index + 1 }}
-            tabIndex={course.certificateUrl ? undefined : 0}
+            role={!reducedMotion && !course.certificateUrl ? 'button' : undefined}
+            tabIndex={!reducedMotion && !course.certificateUrl ? 0 : undefined}
+            aria-expanded={!reducedMotion && !course.certificateUrl ? showOpen : undefined}
+            onKeyDown={(event) => {
+              if (!reducedMotion && (event.key === 'Enter' || event.key === ' ')) {
+                event.preventDefault();
+                setFanned((current) => !current);
+              }
+            }}
             className={cn(
               'relative flex min-h-48 flex-col justify-between rounded-[var(--radius-sheet)] border border-border bg-surface-elevated p-6 shadow-[var(--glass-shadow)] transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
               !reducedMotion &&

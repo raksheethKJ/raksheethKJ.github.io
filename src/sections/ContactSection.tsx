@@ -99,10 +99,10 @@ export function ContactSection() {
         },
       );
 
-      // Automatically open once settled so email and links are always effortless to reach.
+      // Automatically open once scrolled into view (works even on tall 1080p/1920px screens).
       ScrollTrigger.create({
         trigger: section,
-        start: 'top 48%',
+        start: 'top 85%',
         once: true,
         onEnter: () => setOpened(true),
       });

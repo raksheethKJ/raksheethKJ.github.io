@@ -76,6 +76,7 @@ export function StoryScene({
 }: StorySceneProps) {
   const invalidate = useThree((s) => s.invalidate);
   const smoothedRef = useRef(0);
+  const snappedRef = useRef(false);
   const themeRef = useRef<Theme>(theme);
   const itemRefs = useRef<Array<THREE.Mesh | null>>([]);
   const itemMatRefs = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
@@ -187,6 +188,10 @@ export function StoryScene({
     const dt = Math.min(delta, 0.05);
     const lerpFactor = 1 - Math.exp(-6 * dt);
     const targetP = Math.min(1, Math.max(0, progressRef.current));
+    if (!snappedRef.current) {
+      snappedRef.current = true;
+      smoothedRef.current = targetP;
+    }
     const p = THREE.MathUtils.damp(smoothedRef.current, targetP, 5.5, dt);
     smoothedRef.current = p;
 

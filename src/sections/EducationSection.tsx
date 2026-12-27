@@ -29,8 +29,8 @@ export function EducationSection() {
           ease: 'none',
           scrollTrigger: {
             trigger: timeline,
-            start: 'top 78%',
-            end: 'bottom 58%',
+            start: 'top 82%',
+            end: 'bottom 68%',
             scrub: 0.45,
           },
         },

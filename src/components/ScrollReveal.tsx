@@ -47,8 +47,8 @@ export function ScrollReveal({
           stagger: 0.08,
           scrollTrigger: {
             trigger: container,
-            start: 'top 82%',
-            end: 'bottom 48%',
+            start: 'top 84%',
+            end: 'bottom 62%',
             scrub: 0.45,
           },
         },

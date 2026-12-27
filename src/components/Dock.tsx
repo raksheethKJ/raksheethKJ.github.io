@@ -47,7 +47,7 @@ const DEFAULT_SPRING: Required<DockSpring> = {
 
 const HOP_SCALE = 0.22;
 const HOP_TIME = 0.34;
-const GAP_PX = 8;
+const GAP_PX = 4;
 
 /*
  * Adapted from @react-bits/Dock-TS-TW:
@@ -315,13 +315,13 @@ export function Dock({
       ref={navRef}
       aria-label={ariaLabel}
       className={cn(
-        'fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 md:top-[max(1rem,env(safe-area-inset-top))] md:bottom-auto',
+        'fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-2 sm:px-3 md:top-[max(1rem,env(safe-area-inset-top))] md:bottom-auto',
         className,
       )}
     >
       <GlassSurface
         radius="dock"
-        className="pointer-events-auto flex max-w-full items-center gap-2 px-2.5 py-2"
+        className="pointer-events-auto flex max-w-full items-center gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2"
       >
         <div
           ref={railRef}

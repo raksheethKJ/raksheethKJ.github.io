@@ -53,7 +53,7 @@
 
   /* Glass tokens (floating chrome only: dock, sheet, scene captions) */
   --glass-fallback: #eef2f7;
-  --glass-fill: rgba(238, 242, 247, 0.72);
+  --glass-fill: rgba(238, 242, 247, 0.9);
   --glass-edge: rgba(255, 255, 255, 0.62);
   --glass-edge-highlight: rgba(255, 255, 255, 0.92);
   --glass-outer-border: rgba(22, 32, 46, 0.16);
@@ -125,7 +125,7 @@
 
   /* Glass tokens */
   --glass-fallback: #16233c;
-  --glass-fill: rgba(22, 35, 60, 0.72);
+  --glass-fill: rgba(22, 35, 60, 0.86);
   --glass-edge: rgba(234, 240, 248, 0.14);
   --glass-edge-highlight: rgba(234, 240, 248, 0.24);
   --glass-outer-border: rgba(234, 240, 248, 0.18);
