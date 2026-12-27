@@ -46,6 +46,49 @@
   --border: #bcc6d6;
   --accent-foreground: #f4f7fc;
 
+  /* Radii tokens */
+  --radius-control: 999px;
+  --radius-sheet: 28px;
+  --radius-input: 14px;
+
+  /* Glass tokens (floating chrome only: dock, sheet, scene captions) */
+  --glass-fallback: #eef2f7;
+  --glass-fill: rgba(238, 242, 247, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.62);
+  --glass-edge-highlight: rgba(255, 255, 255, 0.92);
+  --glass-outer-border: rgba(22, 32, 46, 0.16);
+  --glass-shadow:
+    0 22px 52px -20px rgba(22, 32, 46, 0.24),
+    0 6px 18px -8px rgba(22, 32, 46, 0.12);
+  --glass-scrim: rgba(15, 26, 46, 0.34);
+
+  /* Neumorphism tokens (physical controls only: buttons, theme toggle, filter switches) */
+  --neu-surface: #e6ebf2;
+  --neu-surface-quiet: #e9eef4;
+  --neu-light: rgba(255, 255, 255, 0.92);
+  --neu-dark: rgba(156, 171, 194, 0.6);
+  --neu-border: #6f819a;
+  --neu-accent-border: #1b45bd;
+  --neu-shadow-raised:
+    -5px -5px 12px var(--neu-light),
+    5px 5px 12px var(--neu-dark);
+  --neu-shadow-pressed:
+    inset 3px 3px 7px rgba(146, 162, 186, 0.68),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.88);
+  --neu-primary-shadow-raised:
+    -4px -4px 10px rgba(255, 255, 255, 0.84),
+    5px 5px 14px rgba(36, 87, 230, 0.36);
+  --neu-primary-shadow-pressed:
+    inset 3px 3px 8px rgba(14, 34, 108, 0.48),
+    inset -2px -2px 6px rgba(118, 152, 255, 0.42);
+  --neu-track-shadow:
+    inset 3px 3px 7px rgba(148, 164, 188, 0.56),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85);
+
+  /* Input tokens */
+  --input-bg: #eef2f7;
+  --input-border: #6f819a;
+
   /* shadcn semantic variable aliases */
   --background: var(--page);
   --foreground: var(--text);
@@ -61,7 +104,7 @@
   --muted-foreground: var(--text-muted);
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --input: var(--border);
+  --input: var(--input-border);
   --ring: var(--accent);
   --radius: 0.25rem;
 }
@@ -79,6 +122,45 @@
   --text-muted: #9eb0c9;
   --border: #2c3f61;
   --accent-foreground: #0f1a2e;
+
+  /* Glass tokens */
+  --glass-fallback: #16233c;
+  --glass-fill: rgba(22, 35, 60, 0.72);
+  --glass-edge: rgba(234, 240, 248, 0.14);
+  --glass-edge-highlight: rgba(234, 240, 248, 0.24);
+  --glass-outer-border: rgba(234, 240, 248, 0.18);
+  --glass-shadow:
+    0 24px 58px -18px rgba(2, 6, 16, 0.76),
+    0 8px 22px -8px rgba(2, 6, 16, 0.52);
+  --glass-scrim: rgba(4, 9, 20, 0.64);
+
+  /* Neumorphism tokens */
+  --neu-surface: #0f1a2e;
+  --neu-surface-quiet: #132038;
+  --neu-light: rgba(38, 60, 99, 0.62);
+  --neu-dark: rgba(4, 8, 18, 0.8);
+  --neu-border: #556e94;
+  --neu-accent-border: #a8c2ff;
+  --neu-shadow-raised:
+    -5px -5px 12px var(--neu-light),
+    5px 5px 12px var(--neu-dark);
+  --neu-shadow-pressed:
+    inset 3px 3px 8px rgba(3, 7, 16, 0.88),
+    inset -3px -3px 7px rgba(42, 66, 108, 0.5);
+  --neu-primary-shadow-raised:
+    -4px -4px 10px rgba(38, 60, 99, 0.52),
+    5px 5px 16px rgba(3, 7, 16, 0.8);
+  --neu-primary-shadow-pressed:
+    inset 3px 3px 8px rgba(15, 26, 46, 0.45),
+    inset -2px -2px 6px rgba(215, 228, 255, 0.48);
+  --neu-track-shadow:
+    inset 3px 3px 7px rgba(3, 7, 16, 0.78),
+    inset -3px -3px 7px rgba(42, 66, 108, 0.44);
+
+  /* Input tokens */
+  --input-bg: #132038;
+  --input-border: #556e94;
+
   --destructive: #f97066;
   --destructive-foreground: #0f1a2e;
 }
@@ -113,6 +195,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --radius-control: var(--radius-control);
+  --radius-sheet: var(--radius-sheet);
+  --radius-input: var(--radius-input);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
@@ -145,6 +230,133 @@
   }
 
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /*
+   * Glass material: strictly for floating chrome above content (nav dock,
+   * detail sheet, scene captions). Blur is static and never animated.
+   */
+  .material-glass {
+    background-color: var(--glass-fallback);
+    border: 1px solid var(--glass-outer-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-edge-highlight),
+      inset 0 0 0 1px var(--glass-edge),
+      var(--glass-shadow);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .material-glass {
+      background-color: var(--glass-fill);
+      -webkit-backdrop-filter: blur(20px) saturate(1.35);
+      backdrop-filter: blur(20px) saturate(1.35);
+    }
+  }
+
+  /*
+   * Neumorphism material: strictly for physical controls (buttons, theme
+   * toggle, filter switches). Written motion reason: box-shadow swaps
+   * instantaneously on :active (never transitioned) so only transform and
+   * opacity animate.
+   */
+  .material-neu {
+    border-radius: var(--radius-control);
+    background-color: var(--neu-surface-quiet);
+    color: var(--text);
+    border: 1px solid var(--neu-border);
+    box-shadow: var(--neu-shadow-raised);
+    transition:
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 120ms ease;
+  }
+
+  .material-neu:hover:not(:disabled):not([data-pressed="true"]):not([aria-checked="true"]) {
+    opacity: 0.92;
+  }
+
+  .material-neu:active:not(:disabled),
+  .material-neu[data-pressed="true"]:not(:disabled),
+  .material-neu[aria-checked="true"]:not(:disabled) {
+    box-shadow: var(--neu-shadow-pressed);
+    transform: translateY(1px);
+  }
+
+  .material-neu:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .material-neu-primary {
+    border-radius: var(--radius-control);
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+    border: 1px solid var(--neu-accent-border);
+    box-shadow: var(--neu-primary-shadow-raised);
+    transition:
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 120ms ease;
+  }
+
+  .material-neu-primary:hover:not(:disabled):not([data-pressed="true"]) {
+    opacity: 0.92;
+  }
+
+  .material-neu-primary:active:not(:disabled),
+  .material-neu-primary[data-pressed="true"]:not(:disabled) {
+    box-shadow: var(--neu-primary-shadow-pressed);
+    transform: translateY(1px);
+  }
+
+  .material-neu-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .material-neu-track {
+    border-radius: var(--radius-control);
+    background-color: var(--neu-surface);
+    border: 1px solid var(--neu-border);
+    box-shadow: var(--neu-track-shadow);
+  }
+
+  .kit-input {
+    border-radius: var(--radius-input);
+    background-color: var(--input-bg);
+    color: var(--text);
+    border: 1px solid var(--input-border);
+  }
+
+  .kit-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .kit-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .material-neu,
+    .material-neu-primary {
+      transition: none;
+    }
+
+    .material-neu:active:not(:disabled),
+    .material-neu[data-pressed="true"]:not(:disabled),
+    .material-neu[aria-checked="true"]:not(:disabled),
+    .material-neu-primary:active:not(:disabled),
+    .material-neu-primary[data-pressed="true"]:not(:disabled) {
+      transform: none;
+    }
   }
 }

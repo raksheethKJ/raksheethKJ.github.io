@@ -43,6 +43,59 @@ export interface SiteUiCopy {
   setupPreviewImageName: string;
   setupPreviewImageAlt: string;
   setupPreviewImageNote: string;
+  openKitLink: string;
+  backHomeLink: string;
+  closeLabel: string;
+}
+
+export interface KitCopy {
+  title: string;
+  lead: string;
+  dockAriaLabel: string;
+  dockItems: {
+    overview: string;
+    kit: string;
+    projects: string;
+    contact: string;
+  };
+  materialsHeading: string;
+  glassTitle: string;
+  glassBody: string;
+  glassCaption: string;
+  warmShapeNote: string;
+  neuHeading: string;
+  neuNote: string;
+  buttonsHeading: string;
+  stateLabels: {
+    defaultState: string;
+    pressedState: string;
+    disabledState: string;
+    interactiveState: string;
+  };
+  primaryButtonLabel: string;
+  quietButtonLabel: string;
+  iconButtonLabel: string;
+  magnetSparkLabel: string;
+  themeHeading: string;
+  themeNote: string;
+  filterHeading: string;
+  filterAriaLabel: string;
+  filterDisabledLabel: string;
+  inputHeading: string;
+  inputLabel: string;
+  inputPlaceholder: string;
+  inputDisabledLabel: string;
+  inputDisabledValue: string;
+  sheetHeading: string;
+  sheetNote: string;
+  sheetTriggerFirst: string;
+  sheetTriggerSecond: string;
+  sheetFirstProjectIndex: number;
+  sheetSecondProjectIndex: number;
+  sheetLinkLabel: string;
+  sheetNoLinkNote: string;
+  imageHeading: string;
+  radiiNote: string;
 }
 
 export interface SiteContent {
@@ -52,6 +105,7 @@ export interface SiteContent {
   education: EducationItem[];
   courses: CourseItem[];
   ui: SiteUiCopy;
+  kit: KitCopy;
 }
 
 export const content: SiteContent = {
@@ -151,5 +205,61 @@ export const content: SiteContent = {
     setupPreviewImageName: 'sales-pipeline.png',
     setupPreviewImageAlt: 'Preview slot for Sales Data Pipeline project visual',
     setupPreviewImageNote: 'Image file missing in /public/images/',
+    openKitLink: 'Open /kit component showcase',
+    backHomeLink: 'Back to home',
+    closeLabel: 'Close',
+  },
+  kit: {
+    title: 'Visual system kit',
+    lead: 'Temporary reference view showing glass floating chrome, neumorphic physical controls, theme states, and responsive navigation.',
+    dockAriaLabel: 'Primary navigation',
+    dockItems: {
+      overview: 'Home',
+      kit: 'Kit',
+      projects: 'Projects',
+      contact: 'Email',
+    },
+    materialsHeading: 'Glass surface',
+    glassTitle: 'Floating caption layer',
+    glassBody:
+      'Reserved for chrome that floats above content: navigation dock, project detail sheet, and scene captions. Uses a static 20px backdrop blur with a solid fallback.',
+    glassCaption: 'Static blur · 1px inner edge',
+    warmShapeNote:
+      'Warm accent shape — reserved for the travelling data record and large shapes, never small text on light.',
+    neuHeading: 'Neumorphic controls',
+    neuNote:
+      'Paired soft shadows press inward on :active. Visible borders and accent fills keep contrast WCAG AA without relying on shadow alone.',
+    buttonsHeading: 'Buttons',
+    stateLabels: {
+      defaultState: 'Default',
+      pressedState: 'Pressed',
+      disabledState: 'Disabled',
+      interactiveState: 'Magnet + ClickSpark',
+    },
+    primaryButtonLabel: 'View project',
+    quietButtonLabel: 'Inspect details',
+    iconButtonLabel: 'Add item',
+    magnetSparkLabel: 'Try press',
+    themeHeading: 'Theme toggle',
+    themeNote: 'Sun sets into moon using transform and opacity only.',
+    filterHeading: 'Filter switch',
+    filterAriaLabel: 'Filter skill group',
+    filterDisabledLabel: 'Unavailable',
+    inputHeading: 'Input (14px radius)',
+    inputLabel: 'Filter skills by name',
+    inputPlaceholder: 'Type a skill or tool',
+    inputDisabledLabel: 'Read-only field',
+    inputDisabledValue: 'SQLite',
+    sheetHeading: 'Origin-expanding sheet',
+    sheetNote:
+      'Click either trigger to watch the 28px glass sheet expand from that control and collapse back into it. Focus is trapped; Escape or backdrop click closes it.',
+    sheetTriggerFirst: 'Inspect Sales Data Pipeline',
+    sheetTriggerSecond: 'Inspect Mullai Medicals DBMS',
+    sheetFirstProjectIndex: 0,
+    sheetSecondProjectIndex: 1,
+    sheetLinkLabel: 'Open repository',
+    sheetNoLinkNote: 'No repository link provided yet.',
+    imageHeading: 'SmartImage placeholder',
+    radiiNote: 'Radii: 999px controls · 28px sheets · 14px inputs',
   },
 };

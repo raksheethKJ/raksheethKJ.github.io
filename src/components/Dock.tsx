@@ -1,0 +1,421 @@
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+import { GlassSurface } from '@/components/GlassSurface';
+
+export interface DockItemData {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  href?: string;
+  active?: boolean;
+  onClick?: () => void;
+}
+
+export interface DockSpring {
+  mass?: number;
+  stiffness?: number;
+  damping?: number;
+}
+
+export interface DockProps {
+  items: DockItemData[];
+  ariaLabel: string;
+  trailing?: ReactNode;
+  baseItemSize?: number;
+  magnification?: number;
+  distance?: number;
+  spring?: DockSpring;
+  className?: string;
+}
+
+interface MotionState {
+  scale: number;
+  velocity: number;
+  lift: number;
+  rise: number;
+  launch: number;
+  gravity: number;
+  hopping: boolean;
+  drawn: string;
+}
+
+const DEFAULT_SPRING: Required<DockSpring> = {
+  mass: 0.7,
+  stiffness: 240,
+  damping: 20,
+};
+
+const HOP_SCALE = 0.22;
+const HOP_TIME = 0.34;
+const GAP_PX = 8;
+
+/*
+ * Adapted from @react-bits/Dock-TS-TW:
+ * - Uses transform + opacity only (no per-frame width/height layout mutations).
+ * - Uses .material-glass (static blur with -webkit- prefix and solid fallback).
+ * - Uses CSS theme variables instead of hardcoded palettes.
+ * - Pauses loops on visibilitychange and stays static on prefers-reduced-motion.
+ * - Hover magnification activates on pointer-fine input only so touch taps stay crisp.
+ */
+export function Dock({
+  items,
+  ariaLabel,
+  trailing,
+  baseItemSize = 44,
+  magnification = 56,
+  distance = 132,
+  spring,
+  className,
+}: DockProps) {
+  const navRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Array<HTMLElement | null>>([]);
+  const tileRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const wakeRef = useRef<(() => void) | null>(null);
+  const hopRef = useRef<((index: number) => void) | null>(null);
+
+  const settingsRef = useRef({
+    count: items.length,
+    base: baseItemSize,
+    peakScale: Math.max(1, magnification / Math.max(1, baseItemSize)),
+    distance: Math.max(1, distance),
+    mass: Math.max(0.05, spring?.mass ?? DEFAULT_SPRING.mass),
+    stiffness: Math.max(1, spring?.stiffness ?? DEFAULT_SPRING.stiffness),
+    damping: Math.max(0, spring?.damping ?? DEFAULT_SPRING.damping),
+  });
+
+  useEffect(() => {
+    settingsRef.current = {
+      count: items.length,
+      base: baseItemSize,
+      peakScale: Math.max(1, magnification / Math.max(1, baseItemSize)),
+      distance: Math.max(1, distance),
+      mass: Math.max(0.05, spring?.mass ?? DEFAULT_SPRING.mass),
+      stiffness: Math.max(1, spring?.stiffness ?? DEFAULT_SPRING.stiffness),
+      damping: Math.max(0, spring?.damping ?? DEFAULT_SPRING.damping),
+    };
+    wakeRef.current?.();
+  });
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const pointerQuery = window.matchMedia?.('(hover: hover) and (pointer: fine)');
+    const states = new Map<number, MotionState>();
+    const pointer = { x: 0, y: 0, inside: false };
+    let focusedIndex = -1;
+    let raf = 0;
+    let last = 0;
+    let alive = true;
+
+    const getState = (index: number): MotionState => {
+      let state = states.get(index);
+      if (!state) {
+        state = {
+          scale: 1,
+          velocity: 0,
+          lift: 0,
+          rise: 0,
+          launch: 0,
+          gravity: 0,
+          hopping: false,
+          drawn: '',
+        };
+        states.set(index, state);
+      }
+      return state;
+    };
+
+    const isMobileBottom = () => window.innerWidth < 768;
+
+    const applyRest = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      last = 0;
+      for (let i = 0; i < settingsRef.current.count; i += 1) {
+        const state = getState(i);
+        state.scale = 1;
+        state.velocity = 0;
+        state.lift = 0;
+        state.rise = 0;
+        state.hopping = false;
+        state.drawn = '1.00 0.00';
+        const tile = tileRefs.current[i];
+        if (tile) {
+          tile.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+        }
+      }
+    };
+
+    const tick = (now: number) => {
+      raf = 0;
+      if (!alive || document.hidden || motionQuery?.matches) {
+        applyRest();
+        return;
+      }
+
+      const s = settingsRef.current;
+      const dt = Math.min(1 / 30, Math.max(0.001, (now - last) / 1000));
+      last = now;
+
+      const railRect = rail.getBoundingClientRect();
+      const railCenter = railRect.left + railRect.width / 2;
+      const totalWidth = s.count * s.base + Math.max(0, s.count - 1) * GAP_PX;
+      const start = -totalWidth / 2;
+
+      let focusX: number | null = null;
+      if (pointer.inside && pointerQuery?.matches) {
+        focusX = pointer.x - railCenter;
+      } else if (focusedIndex >= 0 && focusedIndex < s.count) {
+        focusX = start + focusedIndex * (s.base + GAP_PX) + s.base / 2;
+      }
+
+      const steps = Math.max(1, Math.ceil(dt * 180));
+      const h = dt / steps;
+      const k = s.stiffness / s.mass;
+      const c = s.damping / s.mass;
+      const liftDir = isMobileBottom() ? -1 : 1;
+      let moving = false;
+
+      for (let i = 0; i < s.count; i += 1) {
+        const tile = tileRefs.current[i];
+        if (!tile) continue;
+        const state = getState(i);
+        const itemCenter = start + i * (s.base + GAP_PX) + s.base / 2;
+        const reach = focusX === null ? 1 : Math.abs(focusX - itemCenter) / s.distance;
+        const factor = reach < 1 ? Math.cos((reach * Math.PI) / 2) ** 2 : 0;
+        const targetScale = 1 + (s.peakScale - 1) * factor;
+
+        for (let step = 0; step < steps; step += 1) {
+          state.velocity = (state.velocity + h * k * (targetScale - state.scale)) / (1 + h * c + h * h * k);
+          state.scale += state.velocity * h;
+          if (!state.hopping) continue;
+          state.rise -= state.gravity * h;
+          state.lift += state.rise * h;
+          if (state.lift > 0) continue;
+          state.lift = 0;
+          state.rise *= -0.32;
+          if (state.rise < state.launch * 0.2) {
+            state.rise = 0;
+            state.hopping = false;
+          }
+        }
+
+        if (Math.abs(state.velocity) < 0.002 && Math.abs(targetScale - state.scale) < 0.002) {
+          state.scale = targetScale;
+          state.velocity = 0;
+        } else {
+          moving = true;
+        }
+        if (state.hopping) moving = true;
+
+        const scaleVal = Math.max(0.85, state.scale);
+        const yOffset = (liftDir * state.lift) + liftDir * ((scaleVal - 1) * s.base * 0.22);
+        const drawn = `${scaleVal.toFixed(3)} ${yOffset.toFixed(2)}`;
+        if (drawn === state.drawn) continue;
+        state.drawn = drawn;
+        tile.style.transform = `translate3d(0px, ${yOffset.toFixed(2)}px, 0) scale(${scaleVal.toFixed(3)})`;
+      }
+
+      if (moving) raf = requestAnimationFrame(tick);
+      else last = 0;
+    };
+
+    const wake = () => {
+      if (raf || !alive || document.hidden || motionQuery?.matches) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+
+    wakeRef.current = wake;
+    hopRef.current = (index: number) => {
+      if (motionQuery?.matches || document.hidden) return;
+      const state = getState(index);
+      if (state.hopping) return;
+      const height = settingsRef.current.base * HOP_SCALE;
+      state.gravity = (8 * height) / (HOP_TIME * HOP_TIME);
+      state.launch = (state.gravity * HOP_TIME) / 2;
+      state.rise = state.launch;
+      state.hopping = true;
+      wake();
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || !pointerQuery?.matches || document.hidden) return;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.inside = true;
+      wake();
+    };
+
+    const onPointerLeave = () => {
+      pointer.inside = false;
+      wake();
+    };
+
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement | null;
+      const index = itemRefs.current.findIndex((node) => node && target && node.contains(target));
+      if (index >= 0 && pointerQuery?.matches) {
+        focusedIndex = index;
+        wake();
+      }
+    };
+
+    const onFocusOut = (event: FocusEvent) => {
+      if (!rail.contains(event.relatedTarget as Node | null)) {
+        focusedIndex = -1;
+        wake();
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        pointer.inside = false;
+        applyRest();
+      }
+    };
+
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches) applyRest();
+    };
+
+    rail.addEventListener('pointermove', onPointerMove);
+    rail.addEventListener('pointerleave', onPointerLeave);
+    rail.addEventListener('focusin', onFocusIn);
+    rail.addEventListener('focusout', onFocusOut);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    motionQuery?.addEventListener('change', onMotionChange);
+
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      wakeRef.current = null;
+      hopRef.current = null;
+      rail.removeEventListener('pointermove', onPointerMove);
+      rail.removeEventListener('pointerleave', onPointerLeave);
+      rail.removeEventListener('focusin', onFocusIn);
+      rail.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      motionQuery?.removeEventListener('change', onMotionChange);
+    };
+  }, []);
+
+  const handlePress = (index: number, event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType === 'touch') return;
+    hopRef.current?.(index);
+  };
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label={ariaLabel}
+      className={cn(
+        'fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 md:top-[max(1rem,env(safe-area-inset-top))] md:bottom-auto',
+        className,
+      )}
+    >
+      <GlassSurface
+        radius="dock"
+        className="pointer-events-auto flex max-w-full items-center gap-2 px-2.5 py-2"
+      >
+        <div
+          ref={railRef}
+          className="flex items-center"
+          style={{ gap: `${GAP_PX}px` }}
+        >
+          {items.map((item, index) => {
+            const tileClasses = cn(
+              'relative inline-flex size-full items-center justify-center rounded-[var(--radius-control)] border text-foreground transition-[opacity] duration-150',
+              item.active
+                ? 'border-[var(--neu-accent-border)] bg-accent text-accent-foreground'
+                : 'border-border/80 bg-[var(--surface-elevated)]/80 text-foreground group-hover:opacity-95',
+            );
+
+            const tooltipClasses = cn(
+              'pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-input)] border border-[var(--glass-outer-border)] bg-[var(--glass-fallback)] px-2.5 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-150 motion-reduce:transition-none',
+              'bottom-full mb-2.5 translate-y-1 md:top-full md:bottom-auto md:mt-2.5 md:mb-0 md:-translate-y-1',
+              'group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100',
+            );
+
+            const sharedClassName =
+              'group relative m-0 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent]';
+
+            const inner = (
+              <>
+                <span
+                  ref={(el) => {
+                    tileRefs.current[index] = el;
+                  }}
+                  className={tileClasses}
+                >
+                  {item.icon}
+                </span>
+                {item.active ? (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent md:top-auto md:-bottom-1"
+                  />
+                ) : null}
+                <span role="tooltip" className={tooltipClasses}>
+                  {item.label}
+                </span>
+              </>
+            );
+
+            if (item.href) {
+              return (
+                <a
+                  key={item.id}
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={item.active ? 'page' : undefined}
+                  onPointerDown={(event) => handlePress(index, event)}
+                  onClick={item.onClick}
+                  style={{ width: `${baseItemSize}px`, height: `${baseItemSize}px` }}
+                  className={sharedClassName}
+                >
+                  {inner}
+                </a>
+              );
+            }
+
+            return (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  itemRefs.current[index] = el;
+                }}
+                type="button"
+                aria-label={item.label}
+                aria-current={item.active ? 'page' : undefined}
+                onPointerDown={(event) => handlePress(index, event)}
+                onClick={item.onClick}
+                style={{ width: `${baseItemSize}px`, height: `${baseItemSize}px` }}
+                className={sharedClassName}
+              >
+                {inner}
+              </button>
+            );
+          })}
+        </div>
+
+        {trailing ? (
+          <>
+            <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-border" />
+            <div className="flex shrink-0 items-center">{trailing}</div>
+          </>
+        ) : null}
+      </GlassSurface>
+    </nav>
+  );
+}
+
+export default Dock;

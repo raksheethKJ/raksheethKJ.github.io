@@ -1,13 +1,41 @@
+import { useCallback, useEffect, useState } from 'react';
+import { KitView } from '@/components/KitView';
 import { SmartImage } from '@/components/SmartImage';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { content } from '@/content';
-import { useTheme } from '@/hooks/useTheme';
+
+function normalizePath(pathname: string): string {
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    return pathname.slice(0, -1);
+  }
+  return pathname || '/';
+}
 
 export function App() {
-  const { theme, toggleTheme } = useTheme();
-  const toggleLabel =
-    theme === 'dark'
-      ? content.ui.themeToggleToLight
-      : content.ui.themeToggleToDark;
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname));
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPath(normalizePath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  const navigate = useCallback((nextPath: string) => {
+    const target = normalizePath(nextPath);
+    if (window.location.pathname !== target) {
+      window.history.pushState({}, '', target);
+    }
+    setPath(target);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  if (path === '/kit') {
+    return <KitView onNavigate={navigate} />;
+  }
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-10 px-6 py-12 md:px-10 md:py-16">
@@ -21,13 +49,7 @@ export function App() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="cursor-pointer border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {toggleLabel}
-        </button>
+        <ThemeToggle />
       </header>
 
       <section className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-start">
@@ -35,12 +57,24 @@ export function App() {
           <p className="max-w-prose text-base leading-relaxed text-foreground">
             {content.profile.summary}
           </p>
-          <a
-            href={`mailto:${content.profile.email}`}
-            className="inline-block text-sm font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
-          >
-            {content.profile.email}
-          </a>
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href={`mailto:${content.profile.email}`}
+              className="inline-block text-sm font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
+            >
+              {content.profile.email}
+            </a>
+            <a
+              href="/kit"
+              onClick={(event) => {
+                event.preventDefault();
+                navigate('/kit');
+              }}
+              className="inline-block text-sm font-medium text-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
+            >
+              {content.ui.openKitLink}
+            </a>
+          </div>
         </div>
 
         <SmartImage
