@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { resolveImageUrl } from '@/lib/assetUrl';
 
 export interface SmartImageProps {
   name: string;
@@ -13,17 +14,6 @@ export interface SmartImageProps {
   decoding?: 'async' | 'sync' | 'auto';
 }
 
-function resolveImagePath(name: string): { cleanName: string; src: string } {
-  const cleanName = name.replace(/^\/+/, '').replace(/^images\//, '');
-  const base = import.meta.env.BASE_URL.endsWith('/')
-    ? import.meta.env.BASE_URL
-    : `${import.meta.env.BASE_URL}/`;
-  return {
-    cleanName,
-    src: `${base}images/${cleanName}`,
-  };
-}
-
 export function SmartImage({
   name,
   alt,
@@ -36,7 +26,7 @@ export function SmartImage({
   loading = 'lazy',
   decoding = 'async',
 }: SmartImageProps) {
-  const { cleanName, src } = resolveImagePath(name);
+  const { cleanName, src } = resolveImageUrl(name);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const isMissing = failedSrc === src;

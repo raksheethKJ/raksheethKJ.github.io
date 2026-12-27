@@ -9,20 +9,13 @@ import { ClickSpark } from '@/components/ClickSpark';
 import { SmartImage } from '@/components/SmartImage';
 import { SplitText } from '@/components/SplitText';
 import { content } from '@/content';
+import { resolveImageUrl, resolvePublicUrl } from '@/lib/assetUrl';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export interface HeroSectionProps {
   onViewProjects: () => void;
   storyAnchorRef: RefObject<HTMLDivElement | null>;
-}
-
-function resolveImageSrc(name: string): string {
-  const cleanName = name.replace(/^\/+/, '').replace(/^images\//, '');
-  const base = import.meta.env.BASE_URL.endsWith('/')
-    ? import.meta.env.BASE_URL
-    : `${import.meta.env.BASE_URL}/`;
-  return `${base}images/${cleanName}`;
 }
 
 export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps) {
@@ -34,7 +27,7 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
   const recordDropRef = useRef<HTMLDivElement>(null);
   const recordDriftRef = useRef<HTMLDivElement>(null);
 
-  const bannerSrc = resolveImageSrc(content.hero.bannerImageName);
+  const { src: bannerSrc } = resolveImageUrl(content.hero.bannerImageName);
   const [bannerMissing, setBannerMissing] = useState(false);
 
   useEffect(() => {
@@ -241,7 +234,7 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
                 {content.profile.resumeUrl ? (
                   <Button variant="quiet" magnet spark asChild>
                     <a
-                      href={content.profile.resumeUrl}
+                      href={resolvePublicUrl(content.profile.resumeUrl)}
                       download={content.profile.resumeFileName}
                     >
                       <Download className="size-4" aria-hidden="true" />

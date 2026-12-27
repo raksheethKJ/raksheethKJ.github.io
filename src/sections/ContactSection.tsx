@@ -5,6 +5,7 @@ import { ArrowUpRight, Check, Copy, Download, Mail } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { content } from '@/content';
+import { resolvePublicUrl } from '@/lib/assetUrl';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -229,7 +230,7 @@ export function ContactSection() {
                 {content.profile.resumeUrl ? (
                   <Button variant="quiet" spark asChild>
                     <a
-                      href={content.profile.resumeUrl}
+                      href={resolvePublicUrl(content.profile.resumeUrl)}
                       download={content.profile.resumeFileName}
                     >
                       <Download className="size-4" aria-hidden="true" />
