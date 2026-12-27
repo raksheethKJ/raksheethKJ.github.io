@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Button } from '@/components/Button';
 import { CursorRing } from '@/components/CursorRing';
 import { Dock, type DockItemData } from '@/components/Dock';
+import { ModeFlipController } from '@/components/ModeFlipController';
 import { MotionToggle } from '@/components/MotionToggle';
 import { NotFoundView } from '@/components/NotFoundView';
 import { Sheet } from '@/components/Sheet';
@@ -121,7 +122,8 @@ function HomeScene() {
   const displayedProject = activeProject ?? content.projects[0];
 
   return (
-    <div className="min-h-screen bg-page text-foreground">
+    <div className="min-h-[100svh] bg-page text-foreground">
+      <ModeFlipController />
       <CursorRing />
       <Dock
         items={dockItems}
@@ -165,7 +167,7 @@ function HomeScene() {
         <ContactSection />
       </main>
 
-      <footer className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 border-t border-border px-6 pt-10 pb-32 sm:px-8 md:pb-14">
+      <footer className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 border-t border-border pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-10 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-8 md:pb-14">
         <p className="font-[family-name:var(--font-heading)] text-base font-medium text-foreground">
           {content.profile.name}
         </p>

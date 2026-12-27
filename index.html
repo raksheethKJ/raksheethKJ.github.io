@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>K J Raksheeth — Artificial Intelligence and Data Science undergraduate</title>
     <meta
       name="description"
@@ -63,6 +63,16 @@
           }
         } catch (e) {
           // Storage unavailable.
+        }
+        if (window.matchMedia) {
+          var isLandscapePhone = window.matchMedia('(pointer: coarse) and (max-height: 499px)').matches;
+          var isPhone = window.matchMedia('(max-width: 599px)').matches || isLandscapePhone;
+          var isCoarse = window.matchMedia('(pointer: coarse)').matches;
+          root.setAttribute('data-layout', isPhone ? 'phone' : 'desktop');
+          root.setAttribute('data-pointer', isCoarse ? 'coarse' : 'fine');
+          if (isLandscapePhone) {
+            root.setAttribute('data-landscape-phone', 'true');
+          }
         }
       })();
     </script>

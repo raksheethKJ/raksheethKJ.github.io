@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export interface SmoothScrollApi {
   scrollToSection: (id: string) => void;

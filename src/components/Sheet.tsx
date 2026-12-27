@@ -8,12 +8,14 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/Button';
 import { FrostedGlass } from '@/components/FrostedGlass';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { isMotionReduced } from '@/hooks/useMotionPreference';
 
 gsap.registerPlugin(useGSAP);
@@ -63,12 +65,16 @@ export function Sheet({
   closeLabel,
   children,
 }: SheetProps) {
+  const { isPhone } = useLayoutMode();
   const [rendered, setRendered] = useState(open);
   const rootRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const pushedHistoryRef = useRef(false);
+  const closedByPopstateRef = useRef(false);
+  const swipeRef = useRef({ active: false, pointerId: -1, startY: 0, startTime: 0, lastY: 0 });
   const titleId = useId();
   const descriptionId = useId();
 
@@ -146,6 +152,78 @@ export function Sheet({
     };
   }, [rendered, onOpenChange]);
 
+  // Push a lightweight history entry so mobile Back button closes the sheet cleanly.
+  useEffect(() => {
+    if (!open) return;
+    closedByPopstateRef.current = false;
+    window.history.pushState({ sheetOpen: true }, '');
+    pushedHistoryRef.current = true;
+
+    const onPopState = () => {
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        closedByPopstateRef.current = true;
+        onOpenChange(false);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (pushedHistoryRef.current && !closedByPopstateRef.current) {
+        pushedHistoryRef.current = false;
+        if (window.history.state && (window.history.state as { sheetOpen?: boolean }).sheetOpen) {
+          window.history.back();
+        }
+      }
+    };
+  }, [open, onOpenChange]);
+
+  const handleSwipeStart = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isPhone) return;
+    if ((event.target as HTMLElement | null)?.closest('button, a')) return;
+    const panel = panelRef.current;
+    if (!panel || panel.scrollTop > 0) return;
+    swipeRef.current = {
+      active: true,
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startTime: event.timeStamp,
+      lastY: event.clientY,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleSwipeMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const sw = swipeRef.current;
+    if (!sw.active || !panelRef.current) return;
+    const dy = Math.max(0, event.clientY - sw.startY);
+    sw.lastY = event.clientY;
+    panelRef.current.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+  };
+
+  const handleSwipeEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const sw = swipeRef.current;
+    if (!sw.active) return;
+    sw.active = false;
+    if (event.currentTarget.hasPointerCapture(sw.pointerId)) {
+      event.currentTarget.releasePointerCapture(sw.pointerId);
+    }
+    const panel = panelRef.current;
+    const dy = Math.max(0, sw.lastY - sw.startY);
+    const dt = Math.max(16, event.timeStamp - sw.startTime);
+    const velocity = dy / dt;
+    if (dy > 80 || velocity > 0.6) {
+      onOpenChange(false);
+    } else if (panel) {
+      if (isMotionReduced()) {
+        panel.style.transform = '';
+      } else {
+        gsap.to(panel, { y: 0, duration: 0.2, ease: 'power2.out', clearProps: 'transform' });
+      }
+    }
+  };
+
   useGSAP(
     () => {
       if (!rendered) return;
@@ -176,6 +254,19 @@ export function Sheet({
           return;
         }
 
+        if (isPhone) {
+          const tl = gsap.timeline({ onComplete: focusInitial });
+          tl.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'power2.out' }, 0);
+          tl.fromTo(
+            panel,
+            { y: Math.max(240, finalRect.height * 0.65), opacity: 0.85 },
+            { y: 0, opacity: 1, duration: 0.34, ease: 'power3.out' },
+            0,
+          );
+          tl.fromTo(body, { opacity: 0 }, { opacity: 1, duration: 0.18, ease: 'power2.out' }, 0.1);
+          return;
+        }
+
         const from = getOriginDelta(originRect, finalRect);
         const tl = gsap.timeline({ onComplete: focusInitial });
         tl.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: 'power2.out' }, 0);
@@ -189,7 +280,7 @@ export function Sheet({
         return;
       }
 
-      // Closing: shrink back into the originating trigger.
+      // Closing: slide down on phone bottom sheet, shrink back into trigger on desktop.
       const finishClose = () => {
         setRendered(false);
         restoreFocus();
@@ -197,6 +288,13 @@ export function Sheet({
 
       if (reduced) {
         finishClose();
+        return;
+      }
+
+      if (isPhone) {
+        const tl = gsap.timeline({ onComplete: finishClose });
+        tl.to(panel, { y: panel.offsetHeight + 32, opacity: 0.7, duration: 0.24, ease: 'power2.in' }, 0);
+        tl.to(scrim, { opacity: 0, duration: 0.2, ease: 'power2.in' }, 0.02);
         return;
       }
 
@@ -221,7 +319,7 @@ export function Sheet({
       );
       tl.to(scrim, { opacity: 0, duration: 0.22, ease: 'power2.in' }, 0.04);
     },
-    { scope: rootRef, dependencies: [open, rendered] },
+    { scope: rootRef, dependencies: [open, rendered, isPhone] },
   );
 
   if (!rendered || typeof document === 'undefined') {
@@ -231,7 +329,11 @@ export function Sheet({
   return createPortal(
     <div
       ref={rootRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className={
+        isPhone
+          ? 'fixed inset-0 z-50 flex items-end justify-center p-0'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-4'
+      }
     >
       <div
         ref={scrimRef}
@@ -249,11 +351,34 @@ export function Sheet({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="relative z-10 max-h-[85dvh] w-full max-w-lg overflow-y-auto p-6 md:p-8"
-        style={{ transformOrigin: 'center center' }}
+        className={
+          isPhone
+            ? 'relative z-10 max-h-[88dvh] w-full overflow-y-auto rounded-t-[var(--radius-sheet)] rounded-b-none border-b-0 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]'
+            : 'relative z-10 max-h-[85dvh] w-full max-w-lg overflow-y-auto p-6 md:p-8'
+        }
+        style={{ transformOrigin: isPhone ? 'bottom center' : 'center center' }}
       >
         <div ref={bodyRef} className="space-y-5">
-          <div className="flex items-start justify-between gap-4">
+          {isPhone ? (
+            <div
+              onPointerDown={handleSwipeStart}
+              onPointerMove={handleSwipeMove}
+              onPointerUp={handleSwipeEnd}
+              onPointerCancel={handleSwipeEnd}
+              className="flex cursor-grab touch-none justify-center pt-1 pb-2 active:cursor-grabbing"
+              aria-hidden="true"
+            >
+              <span className="h-1.5 w-11 rounded-full bg-border" />
+            </div>
+          ) : null}
+
+          <div
+            onPointerDown={isPhone ? handleSwipeStart : undefined}
+            onPointerMove={isPhone ? handleSwipeMove : undefined}
+            onPointerUp={isPhone ? handleSwipeEnd : undefined}
+            onPointerCancel={isPhone ? handleSwipeEnd : undefined}
+            className={`flex items-start justify-between gap-4 ${isPhone ? 'touch-none' : ''}`}
+          >
             <div className="space-y-1.5">
               <h2
                 id={titleId}

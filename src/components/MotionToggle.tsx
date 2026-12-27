@@ -21,7 +21,7 @@ export function MotionToggle({ className }: MotionToggleProps) {
       aria-pressed={paused}
       title={label}
       className={cn(
-        'material-neu relative inline-flex size-10 shrink-0 cursor-pointer items-center justify-center p-0 select-none [-webkit-tap-highlight-color:transparent] sm:size-11',
+        'material-neu relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center p-0 select-none [-webkit-tap-highlight-color:transparent]',
         paused && 'border-highlight text-highlight',
         className,
       )}

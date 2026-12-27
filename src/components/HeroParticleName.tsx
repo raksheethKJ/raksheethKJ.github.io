@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import ParticleText from '@/components/ParticleText';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -40,6 +41,7 @@ class ParticleErrorBoundary extends Component<
 export function HeroParticleName({ text }: HeroParticleNameProps) {
   const { theme } = useTheme();
   const { reduced } = useMotionPreference();
+  const { isPhone, isLandscapePhone, isWeakDevice } = useLayoutMode();
   const [fontLoaded, setFontLoaded] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -47,6 +49,12 @@ export function HeroParticleName({ text }: HeroParticleNameProps) {
   const isDark = theme === 'dark';
   const themeText = isDark ? '#ECEEF4' : '#12141C';
   const themeHighlight = isDark ? '#FF7A55' : '#C7361A';
+  const fontSize = isPhone
+    ? isLandscapePhone
+      ? 'clamp(2rem, 6.2vw, 2.75rem)'
+      : 'clamp(2.25rem, 11.2vw, 3.25rem)'
+    : 'clamp(3rem, 11vw, 8rem)';
+  const particleCap = isPhone ? (isWeakDevice ? 240 : 400) : undefined;
 
   useEffect(() => {
     let active = true;
@@ -89,16 +97,16 @@ export function HeroParticleName({ text }: HeroParticleNameProps) {
       className="relative w-full"
       style={{
         fontFamily: 'var(--font-heading)',
-        fontSize: 'clamp(3rem, 11vw, 8rem)',
+        fontSize,
         fontWeight: 800,
         lineHeight: 0.98,
       }}
     >
       {/* Real h1 always reserves exact wrapped height and stays visible until particles paint */}
       <h1
-        className={`relative z-0 m-0 break-words text-left tracking-[-0.03em] text-foreground transition-opacity duration-200 ${
-          hideHeadingVisually ? 'opacity-0' : 'opacity-100'
-        }`}
+        className={`relative z-0 m-0 break-words tracking-[-0.03em] text-foreground transition-opacity duration-200 ${
+          isPhone && !isLandscapePhone ? 'text-center' : 'text-left'
+        } ${hideHeadingVisually ? 'opacity-0' : 'opacity-100'}`}
         style={{
           fontFamily: 'inherit',
           fontSize: 'inherit',
@@ -117,27 +125,28 @@ export function HeroParticleName({ text }: HeroParticleNameProps) {
           <ParticleErrorBoundary onError={handleError}>
             <ParticleText
               text={text}
-              particleSize={2.2}
-              density={4}
+              particleSize={isPhone ? 2.4 : 2.2}
+              density={isPhone ? 5 : 4}
+              maxParticles={particleCap}
               color={themeText}
               highlightColor={themeHighlight}
               highlightMode="motion"
               shape="circle"
               intro="gather"
-              scatter={190}
-              gatherDuration={1600}
-              stagger={420}
+              scatter={isPhone ? 110 : 190}
+              gatherDuration={isPhone ? 1200 : 1600}
+              stagger={isPhone ? 260 : 420}
               clickBurst
               burstStrength={1}
-              pointerRepel={42}
+              pointerRepel={isPhone ? 0 : 42}
               repelRadius={120}
-              idleDrift={0.8}
+              idleDrift={isPhone ? 0.45 : 0.8}
               trigger="mount"
-              fontSize="clamp(3rem, 11vw, 8rem)"
+              fontSize={fontSize}
               fontWeight={800}
               fontFamily="inherit"
-              glow={isDark}
-              align="left"
+              glow={isDark && !isPhone}
+              align={isPhone && !isLandscapePhone ? 'center' : 'left'}
               hideSrLabel
               onReady={handleReady}
               className="h-full w-full"

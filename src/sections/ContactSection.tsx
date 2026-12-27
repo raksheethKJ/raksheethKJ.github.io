@@ -5,6 +5,7 @@ import { ArrowUpRight, Check, Copy, Download, Mail } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { content } from '@/content';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { isMotionReduced, useMotionPreference } from '@/hooks/useMotionPreference';
 import { resolvePublicUrl } from '@/lib/assetUrl';
 import { cn } from '@/lib/utils';
@@ -39,6 +40,7 @@ async function writeToClipboard(text: string): Promise<boolean> {
 
 export function ContactSection() {
   const { reduced: reducedMotion } = useMotionPreference();
+  const { isPhone } = useLayoutMode();
   const sectionRef = useRef<HTMLElement>(null);
   const sealRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
@@ -108,7 +110,7 @@ export function ContactSection() {
     <section
       id="contact"
       ref={sectionRef}
-      className="relative mx-auto w-full max-w-6xl border-t border-border px-6 py-24 sm:px-8 md:py-32"
+      className="relative mx-auto w-full max-w-6xl border-t border-border pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-20 sm:px-8 md:py-32"
     >
       <div className="mx-auto flex max-w-2xl flex-col gap-10">
         <div className="space-y-3 text-center">
@@ -154,12 +156,17 @@ export function ContactSection() {
             {/* Letter rising cleanly inside the envelope */}
             <div
               className={cn(
-                'relative z-10 space-y-6 p-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:p-8',
+                'relative z-10 space-y-6 p-5 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:p-8',
                 showOpen ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-85',
               )}
             >
               {/* Email row with Copy + "Copied" confirmation */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
+              <div
+                className={cn(
+                  'flex gap-4 border-b border-border pb-6',
+                  isPhone ? 'flex-col items-stretch' : 'flex-wrap items-center justify-between',
+                )}
+              >
                 <div className="min-w-0 space-y-1">
                   <p className="text-xs font-medium text-muted-foreground">
                     {content.contact.emailLabel}
@@ -176,6 +183,7 @@ export function ContactSection() {
                 <Button
                   variant="quiet"
                   spark
+                  className={isPhone ? 'h-12 w-full' : undefined}
                   onClick={() => void handleCopyEmail()}
                   aria-live="polite"
                 >
@@ -194,9 +202,19 @@ export function ContactSection() {
               </div>
 
               {/* LinkedIn, GitHub, and optional Download resume */}
-              <div className="flex flex-wrap items-center gap-4">
+              <div
+                className={cn(
+                  isPhone ? 'flex flex-col gap-3' : 'flex flex-wrap items-center gap-4',
+                )}
+              >
                 {content.profile.links.map((link) => (
-                  <Button key={link.platform} variant="primary" spark asChild>
+                  <Button
+                    key={link.platform}
+                    variant="primary"
+                    spark
+                    asChild
+                    className={isPhone ? 'h-12 w-full' : undefined}
+                  >
                     <a
                       href={link.url}
                       target="_blank"
@@ -209,7 +227,12 @@ export function ContactSection() {
                 ))}
 
                 {content.profile.resumeUrl ? (
-                  <Button variant="quiet" spark asChild>
+                  <Button
+                    variant="quiet"
+                    spark
+                    asChild
+                    className={isPhone ? 'h-12 w-full' : undefined}
+                  >
                     <a
                       href={resolvePublicUrl(content.profile.resumeUrl)}
                       download={content.profile.resumeFileName}
@@ -227,7 +250,7 @@ export function ContactSection() {
                     type="button"
                     aria-expanded={showOpen}
                     onClick={() => setOpened((current) => !current)}
-                    className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
+                    className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-muted-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
                   >
                     {showOpen
                       ? content.contact.closeEnvelopeLabel

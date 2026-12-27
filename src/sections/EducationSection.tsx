@@ -62,33 +62,33 @@ export function EducationSection() {
     <section
       id="education"
       ref={sectionRef}
-      className="relative mx-auto w-full max-w-6xl border-t border-border px-6 py-24 sm:px-8 md:py-32"
+      className="relative mx-auto w-full max-w-6xl border-t border-border pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-20 sm:px-8 md:py-32"
     >
-      <div className="max-w-3xl space-y-12">
+      <div className="max-w-3xl space-y-10 sm:space-y-12">
         <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
           {content.sections.educationHeading}
         </h2>
 
-        <div ref={timelineRef} className="relative pl-12 sm:pl-16">
+        <div ref={timelineRef} className="relative pl-10 sm:pl-16">
           {/* Static track */}
           <div
             aria-hidden="true"
-            className="absolute top-2 bottom-2 left-3 w-1 rounded-full bg-border sm:left-4"
+            className="absolute top-2 bottom-2 left-2.5 w-1 rounded-full bg-border sm:left-4"
           />
           {/* Scroll-drawn thicker accent line (defaults to full height if JS fails) */}
           <div
             ref={progressLineRef}
             aria-hidden="true"
-            className="absolute top-2 bottom-2 left-3 w-1 origin-top rounded-full bg-accent will-change-transform sm:left-4"
+            className="absolute top-2 bottom-2 left-2.5 w-1 origin-top rounded-full bg-accent will-change-transform sm:left-4"
           />
 
-          <ol className="flex flex-col gap-14">
+          <ol className="flex flex-col gap-12 sm:gap-14">
             {content.education.map((item, idx) => (
               <li key={item.qualification} className="relative">
                 <span
                   data-timeline-stop
                   aria-hidden="true"
-                  className="absolute top-1.5 -left-[2.7rem] flex size-5 items-center justify-center rounded-full border-[3px] border-accent bg-surface sm:-left-[3.45rem]"
+                  className="absolute top-1.5 -left-[2.35rem] flex size-5 items-center justify-center rounded-full border-[3px] border-accent bg-surface sm:-left-[3.45rem]"
                 >
                   <span
                     className={

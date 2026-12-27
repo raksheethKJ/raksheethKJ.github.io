@@ -9,6 +9,7 @@ import {
 import { FrostedGlass } from '@/components/FrostedGlass';
 import { GlassErrorBoundary } from '@/components/GlassErrorBoundary';
 import { useGlassQuality } from '@/hooks/useGlassQuality';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
@@ -86,7 +87,9 @@ export function Dock({
   className,
 }: DockProps) {
   const { mode, refraction } = useGlassQuality();
-  const useRefractive = mode === 'refractive';
+  const { isPhone, isNarrowPhone, isLandscapePhone, isCoarsePointer } = useLayoutMode();
+  const useRefractive = mode === 'refractive' && !isPhone && !isCoarsePointer;
+  const splitUtilitiesToTop = isPhone && isNarrowPhone;
   const resolvedActiveIndex =
     activeIndex !== undefined
       ? activeIndex
@@ -151,7 +154,8 @@ export function Dock({
       return state;
     };
 
-    const isMobileBottom = () => window.innerWidth < 768;
+    const isMobileBottom = () =>
+      document.documentElement.getAttribute('data-layout') === 'phone';
 
     const applyRest = () => {
       if (raf) {
@@ -332,81 +336,64 @@ export function Dock({
     hopRef.current?.(index);
   };
 
-  const frostedNav = (
-    <FrostedGlass
-      radius="dock"
-      className="pointer-events-auto flex h-[62px] max-w-full items-center rounded-[31px] px-1.5 sm:px-2.5"
+  const renderRailItems = (gapPx: number) => (
+    <div
+      ref={railRef}
+      className="flex items-center"
+      style={{ gap: `${gapPx}px` }}
     >
-      <div
-        ref={railRef}
-        className="flex items-center"
-        style={{ gap: `${GAP_PX}px` }}
-      >
-        {items.map((item, index) => {
-          const tileClasses = cn(
-            'relative inline-flex size-full items-center justify-center rounded-[var(--radius-control)] border text-foreground transition-[opacity] duration-150',
-            item.active
-              ? 'border-[var(--neu-accent-border)] bg-accent text-accent-foreground'
-              : 'border-border/80 bg-[var(--surface-elevated)]/80 text-foreground group-hover:opacity-95',
-          );
+      {items.map((item, index) => {
+        const tileClasses = cn(
+          'relative inline-flex size-full items-center justify-center rounded-[var(--radius-control)] border text-foreground transition-[opacity] duration-150',
+          item.active
+            ? 'border-[var(--neu-accent-border)] bg-accent text-accent-foreground'
+            : 'border-border/80 bg-[var(--surface-elevated)]/85 text-foreground group-hover:opacity-95',
+        );
 
-          const tooltipClasses = cn(
-            'pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-input)] border border-[var(--glass-outer-border)] bg-[var(--glass-fallback)] px-2.5 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-150 motion-reduce:transition-none',
-            'bottom-full mb-2.5 translate-y-1 md:top-full md:bottom-auto md:mt-2.5 md:mb-0 md:-translate-y-1',
-            'group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100',
-          );
+        const showHoverTooltip = !isPhone && !isCoarsePointer;
+        const tooltipClasses = cn(
+          'pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-input)] border border-[var(--glass-outer-border)] bg-[var(--glass-fallback)] px-2.5 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-150 motion-reduce:transition-none',
+          isPhone
+            ? 'bottom-full mb-2.5 translate-y-1'
+            : 'top-full mt-2.5 -translate-y-1',
+          showHoverTooltip
+            ? 'group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100'
+            : 'group-focus-visible:translate-y-0 group-focus-visible:opacity-100',
+        );
 
-          const sharedClassName =
-            'group relative m-0 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent] sm:size-11';
+        const sharedClassName =
+          'group relative m-0 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent]';
 
-          const inner = (
-            <>
+        const inner = (
+          <>
+            <span
+              ref={(el) => {
+                tileRefs.current[index] = el;
+              }}
+              className={tileClasses}
+            >
+              {item.icon}
+            </span>
+            {item.active ? (
               <span
-                ref={(el) => {
-                  tileRefs.current[index] = el;
-                }}
-                className={tileClasses}
-              >
-                {item.icon}
-              </span>
-              {item.active ? (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent md:top-auto md:-bottom-1"
-                />
-              ) : null}
-              <span role="tooltip" className={tooltipClasses}>
-                {item.label}
-              </span>
-            </>
-          );
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent"
+              />
+            ) : null}
+            <span role="tooltip" className={tooltipClasses}>
+              {item.label}
+            </span>
+          </>
+        );
 
-          if (item.href) {
-            return (
-              <a
-                key={item.id}
-                ref={(el) => {
-                  itemRefs.current[index] = el;
-                }}
-                href={item.href}
-                aria-label={item.label}
-                aria-current={item.active ? 'page' : undefined}
-                onPointerDown={(event) => handlePress(index, event)}
-                onClick={item.onClick}
-                className={sharedClassName}
-              >
-                {inner}
-              </a>
-            );
-          }
-
+        if (item.href) {
           return (
-            <button
+            <a
               key={item.id}
               ref={(el) => {
                 itemRefs.current[index] = el;
               }}
-              type="button"
+              href={item.href}
               aria-label={item.label}
               aria-current={item.active ? 'page' : undefined}
               onPointerDown={(event) => handlePress(index, event)}
@@ -414,10 +401,86 @@ export function Dock({
               className={sharedClassName}
             >
               {inner}
-            </button>
+            </a>
           );
-        })}
-      </div>
+        }
+
+        return (
+          <button
+            key={item.id}
+            ref={(el) => {
+              itemRefs.current[index] = el;
+            }}
+            type="button"
+            aria-label={item.label}
+            aria-current={item.active ? 'page' : undefined}
+            onPointerDown={(event) => handlePress(index, event)}
+            onClick={item.onClick}
+            className={sharedClassName}
+          >
+            {inner}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // Unified single bottom glass dock on phone (>=360px); split utility bar only on narrow (<360px).
+  if (isPhone) {
+    const unifiedGap = splitUtilitiesToTop ? 6 : 2;
+    return (
+      <>
+        {trailing && splitUtilitiesToTop ? (
+          <div
+            data-flip-id="dock-utility"
+            className="pointer-events-none fixed top-[max(0.6rem,env(safe-area-inset-top))] right-[max(0.6rem,env(safe-area-inset-right))] z-40"
+          >
+            <FrostedGlass
+              radius="dock"
+              className="pointer-events-auto flex h-[54px] items-center gap-1 rounded-[27px] px-1.5"
+            >
+              {trailing}
+            </FrostedGlass>
+          </div>
+        ) : null}
+
+        <nav
+          ref={navRef}
+          aria-label={ariaLabel}
+          className={cn(
+            'pointer-events-none fixed inset-x-0 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 flex justify-center pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-foreground',
+            className,
+          )}
+        >
+          <div data-flip-id="dock-shell" className="pointer-events-auto max-w-full">
+            <FrostedGlass
+              radius="dock"
+              className={cn(
+                'flex max-w-full items-center rounded-[31px] px-2',
+                isLandscapePhone ? 'h-[54px]' : 'h-[60px]',
+                splitUtilitiesToTop ? 'gap-0' : 'gap-1',
+              )}
+            >
+              {renderRailItems(unifiedGap)}
+              {trailing && !splitUtilitiesToTop ? (
+                <>
+                  <span aria-hidden="true" className="mx-0.5 h-6 w-px shrink-0 bg-border" />
+                  <div className="flex shrink-0 items-center gap-0.5">{trailing}</div>
+                </>
+              ) : null}
+            </FrostedGlass>
+          </div>
+        </nav>
+      </>
+    );
+  }
+
+  const frostedNav = (
+    <FrostedGlass
+      radius="dock"
+      className="pointer-events-auto flex h-[62px] max-w-full items-center rounded-[31px] px-2.5"
+    >
+      {renderRailItems(GAP_PX)}
     </FrostedGlass>
   );
 
@@ -426,34 +489,36 @@ export function Dock({
       ref={navRef}
       aria-label={ariaLabel}
       className={cn(
-        'fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-center gap-1.5 px-2 text-foreground sm:gap-2 sm:px-3 md:top-[max(1rem,env(safe-area-inset-top))] md:bottom-auto',
+        'pointer-events-none fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-40 flex items-center justify-center gap-2 px-3 text-foreground',
         className,
       )}
     >
-      {useRefractive ? (
-        <GlassErrorBoundary fallback={frostedNav}>
-          <Suspense fallback={frostedNav}>
-            <LazyRefractiveDockShell
-              items={items}
-              activeIndex={resolvedActiveIndex}
-              onSelectIndex={onSelectIndex}
-              refraction={refraction}
-              gapPx={GAP_PX}
-            />
-          </Suspense>
-        </GlassErrorBoundary>
-      ) : (
-        frostedNav
-      )}
+      <div data-flip-id="dock-shell" className="pointer-events-auto flex items-center gap-2">
+        {useRefractive ? (
+          <GlassErrorBoundary fallback={frostedNav}>
+            <Suspense fallback={frostedNav}>
+              <LazyRefractiveDockShell
+                items={items}
+                activeIndex={resolvedActiveIndex}
+                onSelectIndex={onSelectIndex}
+                refraction={refraction}
+                gapPx={GAP_PX}
+              />
+            </Suspense>
+          </GlassErrorBoundary>
+        ) : (
+          frostedNav
+        )}
 
-      {trailing ? (
-        <FrostedGlass
-          radius="dock"
-          className="pointer-events-auto flex h-[62px] shrink-0 items-center gap-1 rounded-[31px] px-1.5 sm:gap-1.5 sm:px-2.5"
-        >
-          {trailing}
-        </FrostedGlass>
-      ) : null}
+        {trailing ? (
+          <FrostedGlass
+            radius="dock"
+            className="pointer-events-auto flex h-[62px] shrink-0 items-center gap-1.5 rounded-[31px] px-2.5"
+          >
+            {trailing}
+          </FrostedGlass>
+        ) : null}
+      </div>
     </nav>
   );
 }

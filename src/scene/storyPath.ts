@@ -40,6 +40,7 @@ export interface StoryCameraRig {
     aspect: number,
     outPos: THREE.Vector3,
     outTarget: THREE.Vector3,
+    isLandscapePhone?: boolean,
   ) => number;
 }
 
@@ -82,15 +83,14 @@ export function createStoryCameraRig(): StoryCameraRig {
   return {
     positionCurve,
     targetCurve,
-    sample(progress, aspect, outPos, outTarget) {
+    sample(progress, aspect, outPos, outTarget, isLandscapePhone = false) {
       const p = clamp01(progress);
       const { u, fov } = mapProgressToCurveU(p);
       positionCurve.getPoint(u, outPos);
       targetCurve.getPoint(u, outTarget);
 
-      // On portrait phones (<0.85 aspect), recenter the caption X shift,
-      // pull back slightly so the full scene fits, and nudge Y down so the
-      // subject stays comfortably above the bottom caption sheet.
+      // Portrait phones (<0.85 aspect): recenter caption X shift, push subject
+      // into upper 60% above the bottom sheet, and pull camera back so no model clips.
       if (aspect < 0.85) {
         const narrow = clamp01((0.85 - aspect) / 0.4);
         const captionWeight =
@@ -98,13 +98,23 @@ export function createStoryCameraRig(): StoryCameraRig {
         const deliveryWeight = smooth01((p - 0.9) / 0.08);
 
         outTarget.x += 1.05 * narrow * captionWeight;
-        outTarget.y -= 0.42 * narrow * captionWeight;
+        outTarget.y -= 0.56 * narrow * captionWeight;
 
         offset.copy(outPos).sub(outTarget);
-        const zoomOut = lerp(1.0, 1.48, narrow) + deliveryWeight * 0.14 * narrow;
+        const zoomOut = lerp(1.0, 1.58, narrow) + deliveryWeight * 0.22 * narrow;
         offset.multiplyScalar(zoomOut);
         outPos.copy(outTarget).add(offset);
-        return fov + narrow * 4;
+        return fov + narrow * 5;
+      }
+
+      // Landscape phones (short viewport height): keep subject right of caption
+      // and widen/pull back slightly so shelves, ring, and card fit inside ~390px height.
+      if (isLandscapePhone) {
+        offset.copy(outPos).sub(outTarget);
+        offset.multiplyScalar(1.26);
+        outTarget.y -= 0.12;
+        outPos.copy(outTarget).add(offset);
+        return fov + 4;
       }
 
       return fov;

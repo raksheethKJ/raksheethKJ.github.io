@@ -10,6 +10,7 @@ type BaseButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
   magnet?: boolean;
   spark?: boolean;
   asChild?: boolean;
+  wrap?: boolean;
 };
 
 export type ButtonProps =
@@ -36,6 +37,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     magnet = false,
     spark = false,
     asChild = false,
+    wrap = false,
     disabled = false,
     type = 'button',
     className,
@@ -45,7 +47,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const classes = cn(
-    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap select-none [-webkit-tap-highlight-color:transparent]',
+    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 select-none [-webkit-tap-highlight-color:transparent]',
+    wrap ? 'whitespace-normal text-left' : 'whitespace-nowrap',
     VARIANT_CLASSES[variant],
     className,
   );

@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { content } from '@/content';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
@@ -20,21 +21,23 @@ const FAN_OPEN = [
 
 export function CoursesSection() {
   const { reduced: reducedMotion } = useMotionPreference();
+  const { isPhone, isCoarsePointer } = useLayoutMode();
   const [fanned, setFanned] = useState(false);
 
-  const showOpen = reducedMotion || fanned;
+  const allowFan = !reducedMotion && !isPhone && !isCoarsePointer;
+  const showOpen = !allowFan || fanned;
 
   return (
     <section
       id="courses"
-      className="relative mx-auto w-full max-w-6xl overflow-x-clip border-t border-border px-6 py-24 sm:px-8 md:py-32"
+      className="relative mx-auto w-full max-w-6xl overflow-x-clip border-t border-border pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-20 sm:px-8 md:py-32"
     >
-      <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4 sm:mb-12">
         <div className="space-y-2">
           <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
             {content.sections.coursesHeading}
           </h2>
-          {!reducedMotion ? (
+          {allowFan ? (
             <p className="text-sm text-muted-foreground">
               {content.sections.coursesHint}
             </p>
@@ -42,25 +45,25 @@ export function CoursesSection() {
         </div>
       </div>
 
-      {/* Certificate deck: gently fanned at rest, opens cleanly on hover/tap/focus */}
+      {/* Certificate deck: vertical list on phone; tap/focus-safe on touch tablets; fanned on fine-pointer desktop */}
       <div
         onPointerEnter={(event) => {
-          if (event.pointerType !== 'touch' && !reducedMotion) {
+          if (allowFan && event.pointerType !== 'touch') {
             setFanned(true);
           }
         }}
         onPointerLeave={(event) => {
-          if (event.pointerType !== 'touch' && !reducedMotion) {
+          if (allowFan && event.pointerType !== 'touch') {
             setFanned(false);
           }
         }}
         onClick={() => {
-          if (!reducedMotion) {
+          if (allowFan) {
             setFanned((current) => !current);
           }
         }}
         onFocus={() => {
-          if (!reducedMotion) {
+          if (allowFan) {
             setFanned(true);
           }
         }}
@@ -70,26 +73,27 @@ export function CoursesSection() {
           }
         }}
         className={cn(
-          'grid gap-5 sm:grid-cols-2 lg:grid-cols-4',
-          !reducedMotion && 'cursor-pointer',
+          isPhone ? 'grid grid-cols-1 gap-4' : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4',
+          allowFan && 'cursor-pointer',
         )}
       >
         {content.courses.map((course, index) => (
           <article
             key={course.title}
+            data-flip-id={`course-card-${index}`}
             style={{ zIndex: showOpen ? 10 : index + 1 }}
-            role={!reducedMotion && !course.certificateUrl ? 'button' : undefined}
-            tabIndex={!reducedMotion && !course.certificateUrl ? 0 : undefined}
-            aria-expanded={!reducedMotion && !course.certificateUrl ? showOpen : undefined}
+            role={allowFan && !course.certificateUrl ? 'button' : undefined}
+            tabIndex={allowFan && !course.certificateUrl ? 0 : undefined}
+            aria-expanded={allowFan && !course.certificateUrl ? showOpen : undefined}
             onKeyDown={(event) => {
-              if (!reducedMotion && (event.key === 'Enter' || event.key === ' ')) {
+              if (allowFan && (event.key === 'Enter' || event.key === ' ')) {
                 event.preventDefault();
                 setFanned((current) => !current);
               }
             }}
             className={cn(
-              'relative flex min-h-48 flex-col justify-between rounded-[var(--radius-sheet)] border border-border bg-surface-elevated p-6 shadow-[var(--glass-shadow)] transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-              !reducedMotion &&
+              'relative flex flex-col justify-between rounded-[var(--radius-sheet)] border border-border bg-surface-elevated p-5 shadow-[var(--glass-shadow)] transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:min-h-48 sm:p-6',
+              allowFan &&
                 (showOpen
                   ? FAN_OPEN[index % FAN_OPEN.length]
                   : FAN_REST[index % FAN_REST.length]),

@@ -16,7 +16,9 @@ export interface StoryCanvasProps {
   progressRef: RefObject<number>;
   active: boolean;
   paused: boolean;
-  isMobile: boolean;
+  isPhone: boolean;
+  isLandscapePhone: boolean;
+  isWeakDevice: boolean;
   particleCount: number;
   onWebglUnavailable: () => void;
   onViewProjects: () => void;
@@ -54,7 +56,9 @@ export default function StoryCanvas({
   progressRef,
   active,
   paused,
-  isMobile,
+  isPhone,
+  isLandscapePhone,
+  isWeakDevice,
   particleCount,
   onWebglUnavailable,
   onViewProjects,
@@ -64,10 +68,10 @@ export default function StoryCanvas({
   const cleanupRef = useRef<(() => void) | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const [useReflector, setUseReflector] = useState(true);
-  const reflectorActive = !isMobile && useReflector;
+  const reflectorActive = !isPhone && !isWeakDevice && useReflector;
 
   useEffect(() => {
-    if (isMobile || !active || paused || !useReflector) return;
+    if (isPhone || isWeakDevice || !active || paused || !useReflector) return;
 
     // Step down off the extra reflection pass if sustained FPS drops under 34fps.
     let raf = 0;
@@ -99,7 +103,7 @@ export default function StoryCanvas({
       alive = false;
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [active, isMobile, paused, useReflector]);
+  }, [active, isPhone, isWeakDevice, paused, useReflector]);
 
   useEffect(() => {
     const pointerQuery = window.matchMedia?.('(hover: hover) and (pointer: fine)');
@@ -138,20 +142,22 @@ export default function StoryCanvas({
   );
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full touch-pan-y">
       <div
         className={
           contextLost
-            ? 'pointer-events-none absolute inset-0 opacity-0'
-            : 'absolute inset-0'
+            ? 'pointer-events-none absolute inset-0 touch-pan-y opacity-0'
+            : 'absolute inset-0 touch-pan-y'
         }
         aria-hidden={contextLost || undefined}
       >
         <CanvasErrorBoundary onError={onWebglUnavailable} fallback={fallback}>
           <Canvas
             dpr={[1, 1.5]}
+            resize={{ debounce: 150 }}
             camera={{ fov: 36, near: 0.1, far: 50, position: [0, 0.35, 3.6] }}
             frameloop={active && !contextLost ? 'always' : 'demand'}
+            style={{ touchAction: 'pan-y' }}
             gl={{
               antialias: true,
               alpha: false,
@@ -173,7 +179,7 @@ export default function StoryCanvas({
                 canvas.removeEventListener('webglcontextrestored', handleRestored);
               };
             }}
-            className="h-full w-full"
+            className="h-full w-full touch-pan-y"
           >
             <StoryScene
               theme={theme}
@@ -181,7 +187,8 @@ export default function StoryCanvas({
               pointerRef={pointerRef}
               particleCount={particleCount}
               paused={paused}
-              isMobile={isMobile}
+              isPhone={isPhone}
+              isLandscapePhone={isLandscapePhone}
               useReflector={reflectorActive}
             />
           </Canvas>

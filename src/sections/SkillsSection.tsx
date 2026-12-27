@@ -1,6 +1,6 @@
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import {
   useEffect,
   useMemo,
@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/Button';
 import { LogoLoop, type LogoItem } from '@/components/LogoLoop';
 import { content, type Project, type SkillGroup } from '@/content';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
@@ -60,10 +61,9 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
   const projectBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const { reduced: reducedMotion } = useMotionPreference();
+  const { isPhone, isCoarsePointer } = useLayoutMode();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
-  );
+  const useOrbit = !isPhone && !isCoarsePointer && !reducedMotion;
 
   const dragRef = useRef({
     active: false,
@@ -89,18 +89,9 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
     return flat;
   }, [groups]);
 
+  // Orbit board loop (fine-pointer desktop + non-reduced-motion only, pure transform, zero per-frame React state).
   useEffect(() => {
-    const desktopMq = window.matchMedia?.('(min-width: 768px)');
-    const onDesktop = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    desktopMq?.addEventListener('change', onDesktop);
-    return () => {
-      desktopMq?.removeEventListener('change', onDesktop);
-    };
-  }, []);
-
-  // Orbit board loop (desktop + non-reduced-motion only, pure transform, zero per-frame React state).
-  useEffect(() => {
-    if (!isDesktop || reducedMotion) return;
+    if (!useOrbit) return;
     const orbit = orbitRef.current;
     if (!orbit) return;
 
@@ -212,7 +203,7 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
       orbit.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [isDesktop, reducedMotion, groups.length]);
+  }, [useOrbit, groups.length]);
 
   // Lift items smoothly when switching category (transform + opacity only).
   useGSAP(
@@ -240,7 +231,7 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
   );
 
   const handleOrbitPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!isDesktop || reducedMotion) return;
+    if (!useOrbit) return;
     if ((event.target as HTMLElement).closest('button')) {
       dragRef.current.moved = false;
       return;
@@ -273,13 +264,11 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
     }
   };
 
-  const useOrbit = isDesktop && !reducedMotion;
-
   return (
     <section
       id="skills"
       ref={sectionRef}
-      className="relative mx-auto flex w-full max-w-6xl flex-col gap-12 border-t border-border px-6 py-24 sm:px-8 md:py-32"
+      className="relative mx-auto flex w-full max-w-6xl flex-col gap-10 border-t border-border pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-20 sm:px-8 sm:gap-12 md:py-32"
     >
       <div className="max-w-2xl space-y-3">
         <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
@@ -295,147 +284,232 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
         ) : null}
       </div>
 
-      {/* Category selector: draggable orbit on desktop, static wrapped pills on mobile / reduced motion */}
-      {useOrbit ? (
-        <div
-          ref={orbitRef}
-          onPointerDown={handleOrbitPointerDown}
-          onPointerMove={handleOrbitPointerMove}
-          onPointerUp={handleOrbitPointerUp}
-          onPointerCancel={handleOrbitPointerUp}
-          className="relative mx-auto flex h-72 w-full max-w-4xl cursor-grab touch-pan-y items-center justify-center select-none active:cursor-grabbing"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 760 220"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            preserveAspectRatio="xMidYMid meet"
-          >
-            <ellipse
-              cx="380"
-              cy="110"
-              rx="320"
-              ry="96"
-              fill="none"
-              stroke="var(--accent)"
-              strokeOpacity="0.45"
-              strokeWidth="2"
-              strokeDasharray="6 7"
-            />
-          </svg>
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-medium text-muted-foreground"
-          >
-            {selectedGroup.category}
-          </div>
-
+      {/* Phone: accessible vertical accordion (zero drag trapping vertical scroll) */}
+      {isPhone ? (
+        <div data-flip-id="skills-layout" className="flex flex-col gap-3">
           {groups.map((group, index) => {
-            const active = index === selectedIndex;
+            const expanded = index === selectedIndex;
+            const groupMatches = getProvenMatches(group);
             return (
-              <button
+              <div
                 key={group.category}
-                ref={(el) => {
-                  nodeRefs.current[index] = el;
-                }}
-                type="button"
-                aria-pressed={active}
-                data-pressed={active ? 'true' : undefined}
-                onClick={() => {
-                  if (!dragRef.current.moved) {
-                    setSelectedIndex(index);
-                  }
-                }}
-                className={cn(
-                  'absolute top-1/2 left-1/2 min-h-11 cursor-pointer px-4 py-2 text-sm font-medium whitespace-nowrap select-none',
-                  active ? 'material-neu-primary' : 'material-neu',
-                )}
+                className="overflow-hidden rounded-[var(--radius-sheet)] border border-border bg-surface"
               >
-                {group.category}
-              </button>
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setSelectedIndex(index)}
+                  className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-5 py-3 text-left text-base font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                >
+                  <span>{group.category}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                      'size-5 shrink-0 text-muted-foreground transition-transform duration-200',
+                      expanded && 'rotate-180',
+                    )}
+                  />
+                </button>
+                {expanded ? (
+                  <div className="space-y-4 border-t border-border px-5 pt-4 pb-5">
+                    <ul className="flex flex-wrap gap-2">
+                      {group.items.map((item) => (
+                        <li
+                          key={item}
+                          className="rounded-[var(--radius-control)] border border-border bg-surface-elevated px-3.5 py-1.5 text-sm font-medium text-foreground"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                    {groupMatches.length > 0 ? (
+                      <div className="space-y-2.5 border-t border-border pt-4">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {content.sections.usedInLabel}
+                        </p>
+                        <div className="flex flex-col gap-2.5">
+                          {groupMatches.map((match, idx) => (
+                            <Button
+                              key={match.project.title}
+                              ref={(el) => {
+                                projectBtnRefs.current[idx] = el;
+                              }}
+                              variant="quiet"
+                              wrap
+                              className="h-auto w-full justify-between px-4 py-3"
+                              onClick={() =>
+                                onSelectProject(match.project, {
+                                  get current() {
+                                    return projectBtnRefs.current[idx] ?? null;
+                                  },
+                                })
+                              }
+                            >
+                              <span className="min-w-0">
+                                <span className="font-medium">{match.project.title}</span>{' '}
+                                <span className="text-xs text-muted-foreground">
+                                  ({match.matchedSkills.join(', ')})
+                                </span>
+                              </span>
+                              <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </div>
       ) : (
-        <div className="flex flex-wrap gap-3">
-          {groups.map((group, index) => {
-            const active = index === selectedIndex;
-            return (
-              <button
-                key={group.category}
-                type="button"
-                aria-pressed={active}
-                data-pressed={active ? 'true' : undefined}
-                onClick={() => setSelectedIndex(index)}
-                className={cn(
-                  'min-h-11 cursor-pointer px-4 py-2 text-sm font-medium whitespace-nowrap select-none',
-                  active ? 'material-neu-primary' : 'material-neu',
-                )}
+        <div data-flip-id="skills-layout" className="flex flex-col gap-10">
+          {/* Category selector: draggable orbit on fine-pointer desktop, tap pills on touch tablets */}
+          {useOrbit ? (
+            <div
+              ref={orbitRef}
+              onPointerDown={handleOrbitPointerDown}
+              onPointerMove={handleOrbitPointerMove}
+              onPointerUp={handleOrbitPointerUp}
+              onPointerCancel={handleOrbitPointerUp}
+              className="relative mx-auto flex h-72 w-full max-w-4xl cursor-grab touch-pan-y items-center justify-center select-none active:cursor-grabbing"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 760 220"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                preserveAspectRatio="xMidYMid meet"
               >
-                {group.category}
-              </button>
-            );
-          })}
+                <ellipse
+                  cx="380"
+                  cy="110"
+                  rx="320"
+                  ry="96"
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeOpacity="0.45"
+                  strokeWidth="2"
+                  strokeDasharray="6 7"
+                />
+              </svg>
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-medium text-muted-foreground"
+              >
+                {selectedGroup.category}
+              </div>
+
+              {groups.map((group, index) => {
+                const active = index === selectedIndex;
+                return (
+                  <button
+                    key={group.category}
+                    ref={(el) => {
+                      nodeRefs.current[index] = el;
+                    }}
+                    type="button"
+                    aria-pressed={active}
+                    data-pressed={active ? 'true' : undefined}
+                    onClick={() => {
+                      if (!dragRef.current.moved) {
+                        setSelectedIndex(index);
+                      }
+                    }}
+                    className={cn(
+                      'absolute top-1/2 left-1/2 min-h-11 cursor-pointer px-4 py-2 text-sm font-medium whitespace-nowrap select-none',
+                      active ? 'material-neu-primary' : 'material-neu',
+                    )}
+                  >
+                    {group.category}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {groups.map((group, index) => {
+                const active = index === selectedIndex;
+                return (
+                  <button
+                    key={group.category}
+                    type="button"
+                    aria-pressed={active}
+                    data-pressed={active ? 'true' : undefined}
+                    onClick={() => setSelectedIndex(index)}
+                    className={cn(
+                      'min-h-11 cursor-pointer px-4 py-2 text-sm font-medium whitespace-nowrap select-none',
+                      active ? 'material-neu-primary' : 'material-neu',
+                    )}
+                  >
+                    {group.category}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Lifted skill items readout tray (zero percentages, proven project links only) */}
+          <div
+            ref={readoutRef}
+            aria-live="polite"
+            className="space-y-6 rounded-[var(--radius-sheet)] border border-border bg-surface p-6 sm:p-8"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-2xl font-semibold tracking-tight text-foreground">
+                {selectedGroup.category}
+              </h3>
+            </div>
+
+            <ul className="flex flex-wrap gap-3">
+              {selectedGroup.items.map((item) => (
+                <li
+                  key={item}
+                  data-skill-item
+                  className="rounded-[var(--radius-control)] border border-border bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground"
+                >
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            {matchedProjects.length > 0 ? (
+              <div className="space-y-3 border-t border-border pt-5">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {content.sections.usedInLabel}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {matchedProjects.map((match, idx) => (
+                    <Button
+                      key={match.project.title}
+                      ref={(el) => {
+                        projectBtnRefs.current[idx] = el;
+                      }}
+                      variant="quiet"
+                      wrap
+                      className="h-auto py-2.5"
+                      onClick={() =>
+                        onSelectProject(match.project, {
+                          get current() {
+                            return projectBtnRefs.current[idx] ?? null;
+                          },
+                        })
+                      }
+                    >
+                      <span>{match.project.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({match.matchedSkills.join(', ')})
+                      </span>
+                      <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
       )}
-
-      {/* Lifted skill items readout tray (zero percentages, proven project links only) */}
-      <div
-        ref={readoutRef}
-        aria-live="polite"
-        className="space-y-6 rounded-[var(--radius-sheet)] border border-border bg-surface p-6 sm:p-8"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-2xl font-semibold tracking-tight text-foreground">
-            {selectedGroup.category}
-          </h3>
-        </div>
-
-        <ul className="flex flex-wrap gap-3">
-          {selectedGroup.items.map((item) => (
-            <li
-              key={item}
-              data-skill-item
-              className="rounded-[var(--radius-control)] border border-border bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground"
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
-
-        {matchedProjects.length > 0 ? (
-          <div className="space-y-3 border-t border-border pt-5">
-            <p className="text-xs font-medium text-muted-foreground">
-              {content.sections.usedInLabel}
-            </p>
-            <div className="flex flex-wrap gap-3">
-              {matchedProjects.map((match, idx) => (
-                <Button
-                  key={match.project.title}
-                  ref={(el) => {
-                    projectBtnRefs.current[idx] = el;
-                  }}
-                  variant="quiet"
-                  onClick={() =>
-                    onSelectProject(match.project, {
-                      get current() {
-                        return projectBtnRefs.current[idx] ?? null;
-                      },
-                    })
-                  }
-                >
-                  <span>{match.project.title}</span>
-                  <span className="text-xs text-muted-foreground">
-                    ({match.matchedSkills.join(', ')})
-                  </span>
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                </Button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </div>
 
       {/* Slow tool marquee pausing on hover/focus (zero scroll listeners) */}
       <LogoLoop

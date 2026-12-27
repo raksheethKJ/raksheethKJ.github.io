@@ -19,6 +19,7 @@ import { HeroParticleName } from '@/components/HeroParticleName';
 import { SmartImage } from '@/components/SmartImage';
 import { content } from '@/content';
 import { useGlassQuality } from '@/hooks/useGlassQuality';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { resolveImageCandidates, resolvePublicUrl } from '@/lib/assetUrl';
 
@@ -35,24 +36,37 @@ export interface HeroSectionProps {
 
 export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps) {
   const { reduced } = useMotionPreference();
+  const { isPhone, isNarrowPhone, isLandscapePhone } = useLayoutMode();
   const { mode: glassMode, refraction } = useGlassQuality();
   const resumeHref = content.profile.resumeUrl
     ? resolvePublicUrl(content.profile.resumeUrl)
     : undefined;
   const fallbackActions = (
-    <div className="flex flex-wrap items-center gap-4">
+    <div
+      className={
+        isPhone && !isLandscapePhone
+          ? 'flex w-full flex-col gap-3'
+          : 'flex flex-wrap items-center gap-4'
+      }
+    >
       <Button
         variant="primary"
-        magnet
+        magnet={!isPhone}
         spark
-        className="h-12 px-6"
+        className={isPhone && !isLandscapePhone ? 'h-12 w-full px-6' : 'h-12 px-6'}
         onClick={onViewProjects}
       >
         {content.hero.viewProjects}
         <ArrowDownRight className="size-4" aria-hidden="true" />
       </Button>
       {resumeHref ? (
-        <Button variant="quiet" magnet spark asChild className="h-12 px-6">
+        <Button
+          variant="quiet"
+          magnet={!isPhone}
+          spark
+          asChild
+          className={isPhone && !isLandscapePhone ? 'h-12 w-full px-6' : 'h-12 px-6'}
+        >
           <a href={resumeHref} download={content.profile.resumeFileName}>
             <Download className="size-4" aria-hidden="true" />
             {content.hero.downloadResume}
@@ -193,7 +207,7 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
         driftTl.kill();
       };
     },
-    { scope: heroRef, dependencies: [bannerMissing, reduced] },
+    { scope: heroRef, dependencies: [bannerMissing, reduced, isPhone] },
   );
 
   return (
@@ -244,10 +258,60 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
         duration={420}
         className="flex min-h-[100svh] w-full items-center"
       >
-        <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-12 px-6 pt-16 pb-28 sm:px-8 md:pt-28 md:pb-20 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] lg:gap-16">
-          <div className="relative space-y-6">
+        <div
+          className={
+            isPhone
+              ? isLandscapePhone
+                ? 'relative z-10 mx-auto grid w-full max-w-4xl grid-cols-[auto_minmax(0,1fr)] items-center gap-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-4 pb-20'
+                : `relative z-10 mx-auto flex w-full max-w-md flex-col items-center gap-4 px-4 text-center pb-24 ${
+                    isNarrowPhone
+                      ? 'pt-[max(4.5rem,calc(env(safe-area-inset-top)+4rem))]'
+                      : 'pt-[max(1.25rem,env(safe-area-inset-top))]'
+                  }`
+              : 'relative z-10 mx-auto grid w-full max-w-6xl items-center gap-12 px-6 pt-28 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] lg:gap-16'
+          }
+        >
+          <div
+            data-flip-id="hero-photo"
+            ref={portraitRef}
+            className={
+              isPhone
+                ? isLandscapePhone
+                  ? 'w-[7.75rem] shrink-0'
+                  : 'mx-auto w-[min(42vw,10rem)]'
+                : 'order-2 mx-auto w-full max-w-[19.5rem] lg:mx-0 lg:max-w-[22rem] lg:justify-self-end'
+            }
+          >
+            <ArchedTiltFrame>
+              <SmartImage
+                name={content.hero.profileImageName}
+                alt={content.hero.profileImageAlt}
+                width={640}
+                height={800}
+                loading="eager"
+                className="border-0"
+              />
+            </ArchedTiltFrame>
+          </div>
+
+          <div
+            data-flip-id="hero-copy"
+            className={
+              isPhone
+                ? isLandscapePhone
+                  ? 'relative min-w-0 space-y-2.5 text-left'
+                  : 'relative flex w-full min-w-0 flex-col items-center space-y-3'
+                : 'relative order-1 space-y-6'
+            }
+          >
             {/* Decorative yellow data record (shapes/particles only — never text) */}
-            <div className="relative h-10 w-full">
+            <div
+              className={
+                isPhone
+                  ? 'pointer-events-none hidden'
+                  : 'relative h-10 w-full'
+              }
+            >
               <div
                 ref={recordDropRef}
                 aria-hidden="true"
@@ -263,14 +327,37 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
               </div>
             </div>
 
-            <div ref={copyRef} className="space-y-6">
+            <div
+              ref={copyRef}
+              className={
+                isPhone && !isLandscapePhone
+                  ? 'flex w-full flex-col items-center space-y-3'
+                  : isLandscapePhone
+                    ? 'space-y-2'
+                    : 'space-y-6'
+              }
+            >
               <HeroParticleName text={content.profile.name} />
 
-              <p className="max-w-[34ch] text-lg leading-relaxed text-muted-foreground md:text-xl">
+              <p
+                className={
+                  isPhone
+                    ? isLandscapePhone
+                      ? 'max-w-[36ch] text-sm leading-snug text-muted-foreground'
+                      : 'max-w-[28ch] text-base leading-snug text-muted-foreground'
+                    : 'max-w-[34ch] text-lg leading-relaxed text-muted-foreground md:text-xl'
+                }
+              >
                 {content.profile.headline}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-foreground">
+              <div
+                className={
+                  isPhone && !isLandscapePhone
+                    ? 'w-full pt-1 text-foreground'
+                    : 'flex flex-wrap items-center gap-4 pt-2 text-foreground'
+                }
+              >
                 {glassMode === 'refractive' ? (
                   <GlassErrorBoundary fallback={fallbackActions}>
                     <Suspense fallback={fallbackActions}>
@@ -289,22 +376,6 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
                 )}
               </div>
             </div>
-          </div>
-
-          <div
-            ref={portraitRef}
-            className="mx-auto w-full max-w-[17rem] sm:max-w-[19.5rem] lg:mx-0 lg:max-w-[22rem] lg:justify-self-end"
-          >
-            <ArchedTiltFrame>
-              <SmartImage
-                name={content.hero.profileImageName}
-                alt={content.hero.profileImageAlt}
-                width={640}
-                height={800}
-                loading="eager"
-                className="border-0"
-              />
-            </ArchedTiltFrame>
           </div>
         </div>
       </ClickSpark>

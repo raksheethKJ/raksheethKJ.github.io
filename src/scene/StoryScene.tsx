@@ -32,7 +32,8 @@ export interface StorySceneProps {
   pointerRef: RefObject<{ x: number; y: number }>;
   particleCount: number;
   paused: boolean;
-  isMobile: boolean;
+  isPhone: boolean;
+  isLandscapePhone: boolean;
   useReflector: boolean;
 }
 
@@ -181,7 +182,8 @@ export function StoryScene({
   pointerRef,
   particleCount,
   paused,
-  isMobile,
+  isPhone,
+  isLandscapePhone,
   useReflector,
 }: StorySceneProps) {
   const [insightMounted, setInsightMounted] = useState(false);
@@ -562,8 +564,14 @@ export function StoryScene({
 
     // 2. Smooth continuous camera curve + subtle pointer drift (zero shake).
     const aspect = state.size.width / Math.max(1, state.size.height);
-    const desiredFov = cameraRig.sample(p, aspect, s.desiredPos, s.desiredTarget);
-    const pointerAmt = paused || isMobile ? 0 : 0.24;
+    const desiredFov = cameraRig.sample(
+      p,
+      aspect,
+      s.desiredPos,
+      s.desiredTarget,
+      isLandscapePhone,
+    );
+    const pointerAmt = paused || isPhone ? 0 : 0.24;
     s.desiredPos.x += pointerRef.current.x * pointerAmt;
     s.desiredPos.y -= pointerRef.current.y * pointerAmt * 0.65;
 
@@ -1042,7 +1050,7 @@ export function StoryScene({
           rotation={[-Math.PI / 2, 0, 0]}
         >
           <planeGeometry args={[12, 8]} />
-          {!isMobile && useReflector ? (
+          {!isPhone && useReflector ? (
             <MeshReflectorMaterial
               resolution={512}
               blur={[160, 48]}

@@ -7,6 +7,7 @@ export interface ParticleTextProps {
   text?: string;
   particleSize?: number;
   density?: number;
+  maxParticles?: number;
   color?: string;
   highlightColor?: string;
   highlightMode?: 'motion' | 'gradient';
@@ -33,9 +34,10 @@ export interface ParticleTextProps {
 }
 
 type Settings = Required<
-  Omit<ParticleTextProps, 'className' | 'style' | 'onReady' | 'align' | 'hideSrLabel'>
+  Omit<ParticleTextProps, 'className' | 'style' | 'onReady' | 'align' | 'hideSrLabel' | 'maxParticles'>
 > & {
   align: 'left' | 'center';
+  maxParticles?: number;
 };
 type Intro = Settings['intro'];
 type Shape = Settings['shape'];
@@ -122,6 +124,7 @@ const ParticleText = ({
   text = 'React Bits',
   particleSize = 2,
   density = 4,
+  maxParticles,
   color = 'currentColor',
   highlightColor = '#ff5a36',
   highlightMode = 'motion',
@@ -158,6 +161,7 @@ const ParticleText = ({
       text,
       particleSize,
       density,
+      maxParticles,
       color,
       highlightColor,
       highlightMode,
@@ -229,10 +233,11 @@ const ParticleText = ({
       !s.fontFamily || s.fontFamily === 'inherit'
         ? window.getComputedStyle(container).fontFamily || 'sans-serif'
         : s.fontFamily;
-    const layoutKey = (s: Settings) => [s.text, s.fontSize, s.fontWeight, family(s), s.density].join('|');
+    const layoutKey = (s: Settings) =>
+      [s.text, s.fontSize, s.fontWeight, family(s), s.density, s.maxParticles ?? 'auto'].join('|');
     const sizeKey = () => {
       const rect = container.getBoundingClientRect();
-      return `${Math.floor(rect.width)}x${Math.floor(rect.height)}@${Math.min(window.devicePixelRatio || 1, 2)}`;
+      return `${Math.floor(rect.width)}x${Math.floor(rect.height)}@${Math.min(window.devicePixelRatio || 1, 1.5)}`;
     };
 
     const toRgb = (value: string): Rgb => {
@@ -639,7 +644,7 @@ const ParticleText = ({
       if (nextWidth <= 0 || nextHeight <= 0) return;
 
       try {
-        const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+        const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
         const resolvedFamily = family(s);
         let resolvedSize = resolveFontSize(s.fontSize, container, s.fontWeight, resolvedFamily);
         let font = `${s.fontWeight} ${resolvedSize}px ${resolvedFamily}`;
@@ -717,7 +722,11 @@ const ParticleText = ({
           }
         }
 
-        const maxParticles = Math.max(900, Math.min(5200, Math.floor((nextWidth * nextHeight) / 70)));
+        const defaultCap = Math.max(900, Math.min(5200, Math.floor((nextWidth * nextHeight) / 70)));
+        const maxParticles =
+          typeof s.maxParticles === 'number' && s.maxParticles > 0
+            ? Math.floor(s.maxParticles)
+            : defaultCap;
         const stride = Math.max(1, Math.ceil(targets.length / maxParticles));
         const selected = targets.filter((_, index) => index % stride === 0);
         const intro = introPending && !reducedMotion;

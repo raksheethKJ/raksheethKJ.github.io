@@ -6,6 +6,7 @@ import { useRef, type RefObject } from 'react';
 import { Button } from '@/components/Button';
 import { SmartImage } from '@/components/SmartImage';
 import { content, type Project } from '@/content';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +30,7 @@ const PANEL_SURFACES = [
 
 export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
   const { reduced } = useMotionPreference();
+  const { isPhone } = useLayoutMode();
   const sectionRef = useRef<HTMLElement>(null);
   const panelRefs = useRef<Array<HTMLElement | null>>([]);
   const triggerRef0 = useRef<HTMLButtonElement>(null);
@@ -38,7 +40,7 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
 
   useGSAP(
     () => {
-      if (reduced) return;
+      if (reduced || isPhone) return;
 
       const panels = panelRefs.current.filter((el): el is HTMLElement => el !== null);
       for (let i = 0; i < panels.length - 1; i += 1) {
@@ -59,14 +61,14 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
         });
       }
     },
-    { scope: sectionRef, dependencies: [reduced] },
+    { scope: sectionRef, dependencies: [reduced, isPhone] },
   );
 
   return (
     <section
       id="projects"
       ref={sectionRef}
-      className="relative mx-auto w-full max-w-6xl border-t border-border px-6 pt-24 pb-32 sm:px-8 md:pt-32 md:pb-28"
+      className="relative mx-auto w-full max-w-6xl border-t border-border pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-20 pb-24 sm:px-8 md:pt-32 md:pb-28"
     >
       <div className="mb-14 max-w-2xl space-y-3">
         <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
@@ -84,13 +86,15 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
           return (
             <article
               key={project.title}
+              data-flip-id={`project-card-${index}`}
               ref={(el) => {
                 panelRefs.current[index] = el;
               }}
               style={{ zIndex: index + 1 }}
               className={cn(
-                'relative overflow-hidden rounded-[var(--radius-sheet)] border border-border p-6 shadow-[var(--glass-shadow)] will-change-transform sm:p-8 md:sticky md:p-10',
-                STICKY_OFFSETS[index % STICKY_OFFSETS.length],
+                'relative overflow-hidden rounded-[var(--radius-sheet)] border border-border p-5 shadow-[var(--glass-shadow)] will-change-transform sm:p-8 md:p-10',
+                !isPhone && 'md:sticky',
+                !isPhone && STICKY_OFFSETS[index % STICKY_OFFSETS.length],
                 PANEL_SURFACES[index % PANEL_SURFACES.length],
               )}
             >
@@ -129,18 +133,29 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
                     {project.description}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-4 pt-2">
+                  <div
+                    className={cn(
+                      isPhone ? 'flex flex-col gap-3 pt-2' : 'flex flex-wrap items-center gap-4 pt-2',
+                    )}
+                  >
                     <Button
                       ref={triggerRef}
                       variant="primary"
                       spark
+                      wrap={isPhone}
+                      className={isPhone ? 'h-12 w-full' : undefined}
                       onClick={() => onSelectProject(project, triggerRef)}
                     >
                       {content.sections.viewDetails}
                     </Button>
 
                     {project.link ? (
-                      <Button variant="quiet" asChild>
+                      <Button
+                        variant="quiet"
+                        asChild
+                        wrap={isPhone}
+                        className={isPhone ? 'h-12 w-full' : undefined}
+                      >
                         <a href={project.link} target="_blank" rel="noopener noreferrer">
                           {content.sections.openRepository}
                           <ArrowUpRight className="size-4" aria-hidden="true" />

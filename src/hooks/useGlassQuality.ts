@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLayoutMode } from '@/hooks/useLayoutMode';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 
 export type GlassQualityMode = 'refractive' | 'frosted';
@@ -31,14 +32,9 @@ function supportsBackdropFilter(): boolean {
 
 export function useGlassQuality(): GlassQuality {
   const { reduced } = useMotionPreference();
+  const { isPhone, isCoarsePointer, isWeakDevice } = useLayoutMode();
   const [webgl2Supported] = useState<boolean>(detectWebGL2);
   const [backdropSupported] = useState<boolean>(supportsBackdropFilter);
-  const [isPhone, setIsPhone] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? window.innerWidth < 768 ||
-        (window.matchMedia?.('(pointer: coarse)').matches ?? false)
-      : true,
-  );
   const [reducedTransparency, setReducedTransparency] = useState<boolean>(() =>
     typeof window !== 'undefined'
       ? (window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches ?? false)
@@ -48,29 +44,25 @@ export function useGlassQuality(): GlassQuality {
   const [tier, setTier] = useState<0 | 1 | 2>(0);
 
   useEffect(() => {
-    const widthMq = window.matchMedia?.('(max-width: 767px)');
-    const coarseMq = window.matchMedia?.('(pointer: coarse)');
     const transMq = window.matchMedia?.('(prefers-reduced-transparency: reduce)');
-
-    const syncPhone = () => {
-      setIsPhone(Boolean(widthMq?.matches) || Boolean(coarseMq?.matches));
-    };
     const syncTrans = () => {
       setReducedTransparency(Boolean(transMq?.matches));
     };
-
-    widthMq?.addEventListener('change', syncPhone);
-    coarseMq?.addEventListener('change', syncPhone);
     transMq?.addEventListener('change', syncTrans);
     return () => {
-      widthMq?.removeEventListener('change', syncPhone);
-      coarseMq?.removeEventListener('change', syncPhone);
       transMq?.removeEventListener('change', syncTrans);
     };
   }, []);
 
   const eligible =
-    !isPhone && !reduced && !reducedTransparency && webgl2Supported && backdropSupported && tier < 2;
+    !isPhone &&
+    !isCoarsePointer &&
+    !isWeakDevice &&
+    !reduced &&
+    !reducedTransparency &&
+    webgl2Supported &&
+    backdropSupported &&
+    tier < 2;
 
   useEffect(() => {
     if (!eligible) return;

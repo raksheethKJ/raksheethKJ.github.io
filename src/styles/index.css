@@ -213,7 +213,7 @@
 
   body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100svh;
     background-color: var(--page);
     color: var(--text);
     font-family: var(--font-body);
@@ -259,6 +259,42 @@
       background-color: var(--glass-fill);
       -webkit-backdrop-filter: blur(20px);
       backdrop-filter: blur(20px);
+    }
+  }
+
+  /* Story frosted glass with explicit solid fallback and -webkit- prefix */
+  .story-glass-dark {
+    background-color: #07080c;
+    border-color: rgba(242, 243, 247, 0.24);
+    color: #f2f3f7;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .story-glass-dark {
+      background-color: rgba(7, 8, 12, 0.82);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+  }
+
+  .story-glass-light {
+    background-color: #faf5ec;
+    border-color: rgba(18, 20, 28, 0.18);
+    color: #12141c;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .story-glass-light {
+      background-color: rgba(250, 245, 236, 0.9);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+  }
+
+  /* Phone container spacing rule (matches useLayoutMode: <600px or short touch landscape) */
+  @media (max-width: 599px), (pointer: coarse) and (max-height: 499px) {
+    .section-gutter {
+      padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
     }
   }
 
