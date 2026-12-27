@@ -1,0 +1,150 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Metric-matched local fallbacks derived from @capsizecss/metrics against Arial
+ * (Arial unitsPerEm=2048, latin xWidthAvg=913):
+ * - Bricolage Grotesque: unitsPerEm=1000, ascent=930, descent=-270, lineGap=0, latin xWidthAvg=470
+ * - Figtree: unitsPerEm=1000, ascent=950, descent=-250, lineGap=0, latin xWidthAvg=449
+ */
+@font-face {
+  font-family: "Bricolage Grotesque Fallback";
+  src: local("Arial");
+  size-adjust: 105.43%;
+  ascent-override: 88.21%;
+  descent-override: 25.61%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Figtree Fallback";
+  src: local("Arial");
+  size-adjust: 100.72%;
+  ascent-override: 94.32%;
+  descent-override: 24.82%;
+  line-gap-override: 0%;
+}
+
+/*
+ * Warm accent (--accent-warm) is reserved for the travelling data record
+ * and large shapes only. Never use it for small text on the light theme.
+ */
+:root {
+  color-scheme: light;
+
+  --page: #e6ebf2;
+  --text: #16202e;
+  --accent: #2457e6;
+  --accent-warm: #f2a31b;
+
+  --surface: #dce3ed;
+  --surface-elevated: #eef2f7;
+  --text-muted: #46556a;
+  --border: #bcc6d6;
+  --accent-foreground: #f4f7fc;
+
+  /* shadcn semantic variable aliases */
+  --background: var(--page);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: var(--surface-elevated);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface);
+  --muted-foreground: var(--text-muted);
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --input: var(--border);
+  --ring: var(--accent);
+  --radius: 0.25rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --page: #0f1a2e;
+  --text: #eaf0f8;
+  --accent: #7ea2ff;
+  --accent-warm: #ffb93d;
+
+  --surface: #16233c;
+  --surface-elevated: #1c2d4a;
+  --text-muted: #9eb0c9;
+  --border: #2c3f61;
+  --accent-foreground: #0f1a2e;
+  --destructive: #f97066;
+  --destructive-foreground: #0f1a2e;
+}
+
+@theme inline {
+  --font-heading: "Bricolage Grotesque", "Bricolage Grotesque Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Figtree", "Figtree Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body);
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-accent-warm: var(--accent-warm);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+}
+
+@layer base {
+  html {
+    background-color: var(--page);
+    color: var(--text);
+    font-family: var(--font-body);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--page);
+    color: var(--text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
