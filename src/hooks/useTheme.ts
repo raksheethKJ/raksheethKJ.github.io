@@ -57,8 +57,23 @@ export function useTheme() {
   }, []);
 
   useEffect(() => {
+    const syncFromDom = () => {
+      const next: Theme = document.documentElement.classList.contains('dark')
+        ? 'dark'
+        : 'light';
+      setThemeState((current) => (current === next ? current : next));
+    };
+
+    const observer = new MutationObserver(syncFromDom);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
     if (!window.matchMedia) {
-      return;
+      return () => {
+        observer.disconnect();
+      };
     }
 
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -73,6 +88,7 @@ export function useTheme() {
 
     media.addEventListener('change', handleChange);
     return () => {
+      observer.disconnect();
       media.removeEventListener('change', handleChange);
     };
   }, []);

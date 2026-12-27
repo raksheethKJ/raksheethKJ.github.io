@@ -7,6 +7,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { content } from '@/content';
 import { useSmoothScroll } from '@/hooks/useSmoothScroll';
 import { HeroSection } from '@/sections/HeroSection';
+import { StorySection } from '@/sections/StorySection';
 
 type SectionId = 'hero' | 'story' | 'projects';
 
@@ -101,27 +102,10 @@ function HomeScene({ onNavigate }: { onNavigate: (path: string) => void }) {
           storyAnchorRef={storyAnchorRef}
         />
 
-        <section
-          id="story"
-          className="relative z-0 mx-auto flex min-h-[70svh] w-full max-w-6xl flex-col justify-center gap-10 px-6 py-24 sm:px-8"
-        >
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-4">
-              <div
-                ref={storyAnchorRef}
-                aria-hidden="true"
-                className="flex h-9 w-[4.5rem] shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-surface/60"
-              />
-              <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-                {content.hero.storyHeading}
-              </h2>
-            </div>
-          </div>
-
-          <p className="max-w-[58ch] text-lg leading-relaxed text-foreground md:text-xl">
-            {content.profile.summary}
-          </p>
-        </section>
+        <StorySection
+          storyAnchorRef={storyAnchorRef}
+          onSkipStory={() => scrollToSection('projects')}
+        />
 
         <section
           id="projects"

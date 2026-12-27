@@ -116,6 +116,22 @@ export interface HeroCopy {
   projectsHeading: string;
 }
 
+export interface StoryCopy {
+  sectionAriaLabel: string;
+  skipStory: string;
+  fefoLabel: string;
+  illustrativeLabel: string;
+  openRepository: string;
+  noLinkLabel: string;
+  fallbackNote: string;
+  arrivalTitle: string;
+  cleaningTitle: string;
+  pharmacyTitle: string;
+  insightTitle: string;
+  deliveryTitle: string;
+  deliverySubline: string;
+}
+
 export interface SiteContent {
   profile: Profile;
   skills: SkillGroup[];
@@ -124,6 +140,7 @@ export interface SiteContent {
   courses: CourseItem[];
   ui: SiteUiCopy;
   hero: HeroCopy;
+  story: StoryCopy;
   kit: KitCopy;
 }
 
@@ -242,6 +259,21 @@ export const content: SiteContent = {
     profileImageAlt: 'Portrait of K J Raksheeth',
     storyHeading: 'Overview',
     projectsHeading: 'Selected projects',
+  },
+  story: {
+    sectionAriaLabel: 'Scroll story: from raw data to delivery',
+    skipStory: 'Skip story',
+    fefoLabel: 'first-expiry-first-out',
+    illustrativeLabel: 'illustrative',
+    openRepository: 'Open repository',
+    noLinkLabel: 'No repository link',
+    fallbackNote: 'Static view of the five-stage story.',
+    arrivalTitle: 'Arrival',
+    cleaningTitle: 'Cleaning',
+    pharmacyTitle: 'Pharmacy',
+    insightTitle: 'Insight',
+    deliveryTitle: 'Delivery',
+    deliverySubline: 'Artificial Intelligence and Data Science undergraduate',
   },
   kit: {
     title: 'Visual system kit',
