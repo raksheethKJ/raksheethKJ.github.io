@@ -6,8 +6,8 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArchedTiltFrame } from '@/components/ArchedTiltFrame';
 import { Button } from '@/components/Button';
 import { ClickSpark } from '@/components/ClickSpark';
+import { HeroParticleName } from '@/components/HeroParticleName';
 import { SmartImage } from '@/components/SmartImage';
-import { SplitText } from '@/components/SplitText';
 import { content } from '@/content';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { resolveImageCandidates, resolvePublicUrl } from '@/lib/assetUrl';
@@ -223,12 +223,7 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
             </div>
 
             <div ref={copyRef} className="space-y-6">
-              <SplitText
-                tag="h1"
-                text={content.profile.name}
-                yOffset={30}
-                className="text-[clamp(2.85rem,6.6vw,5.4rem)] leading-[0.98] font-semibold tracking-[-0.03em] text-foreground"
-              />
+              <HeroParticleName text={content.profile.name} />
 
               <p className="max-w-[34ch] text-lg leading-relaxed text-muted-foreground md:text-xl">
                 {content.profile.headline}
