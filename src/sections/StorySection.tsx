@@ -12,7 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { Button } from '@/components/Button';
-import { GlassSurface } from '@/components/GlassSurface';
+import { FrostedGlass } from '@/components/FrostedGlass';
 import { content } from '@/content';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { useTheme } from '@/hooks/useTheme';
@@ -148,20 +148,20 @@ export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps)
   const renderCaption = () => {
     if (activeScene === 0) {
       return (
-        <GlassSurface radius="caption" className="max-w-md space-y-2 p-5">
+        <FrostedGlass radius="caption" className="max-w-md space-y-2 p-5">
           <h3 className="text-lg font-semibold tracking-tight text-foreground">
             {content.story.arrivalTitle}
           </h3>
           <p className="text-sm leading-relaxed text-foreground">
             {content.profile.summary}
           </p>
-        </GlassSurface>
+        </FrostedGlass>
       );
     }
 
     if (activeScene === 1) {
       return (
-        <GlassSurface radius="caption" className="max-w-md space-y-2 p-5">
+        <FrostedGlass radius="caption" className="max-w-md space-y-2 p-5">
           <h3 className="text-lg font-semibold tracking-tight text-foreground">
             {project1.title}
           </h3>
@@ -169,13 +169,13 @@ export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps)
           <p className="text-sm leading-relaxed text-foreground">
             {project1.description}
           </p>
-        </GlassSurface>
+        </FrostedGlass>
       );
     }
 
     if (activeScene === 2) {
       return (
-        <GlassSurface radius="caption" className="max-w-md space-y-2.5 p-5">
+        <FrostedGlass radius="caption" className="max-w-md space-y-2.5 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold tracking-tight text-foreground">
               {project2.title}
@@ -199,13 +199,13 @@ export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps)
               <ArrowUpRight className="size-3.5" aria-hidden="true" />
             </a>
           ) : null}
-        </GlassSurface>
+        </FrostedGlass>
       );
     }
 
     if (activeScene === 3) {
       return (
-        <GlassSurface radius="caption" className="max-w-md space-y-2.5 p-5">
+        <FrostedGlass radius="caption" className="max-w-md space-y-2.5 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold tracking-tight text-foreground">
               {project3.title}
@@ -229,7 +229,7 @@ export function StorySection({ storyAnchorRef, onSkipStory }: StorySectionProps)
               <ArrowUpRight className="size-3.5" aria-hidden="true" />
             </a>
           ) : null}
-        </GlassSurface>
+        </FrostedGlass>
       );
     }
 

@@ -29,6 +29,8 @@ import { StorySection } from '@/sections/StorySection';
 
 type SectionId = 'hero' | 'story' | 'about' | 'projects' | 'contact';
 
+const SECTION_IDS: SectionId[] = ['hero', 'story', 'about', 'projects', 'contact'];
+
 function normalizePath(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith('/')) {
     return pathname.slice(0, -1);
@@ -52,10 +54,9 @@ function HomeScene() {
   );
 
   useEffect(() => {
-    const ids: SectionId[] = ['hero', 'story', 'about', 'projects', 'contact'];
-    const sections = ids
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null);
+    const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter(
+      (el): el is HTMLElement => el !== null,
+    );
     if (sections.length === 0) return;
 
     const observer = new IntersectionObserver(
@@ -64,7 +65,7 @@ function HomeScene() {
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
         const top = visible[0]?.target.id as SectionId | undefined;
-        if (top && ids.includes(top)) {
+        if (top && SECTION_IDS.includes(top)) {
           setActiveSection(top);
         }
       },
@@ -125,6 +126,11 @@ function HomeScene() {
       <Dock
         items={dockItems}
         ariaLabel={content.hero.dockAriaLabel}
+        activeIndex={SECTION_IDS.indexOf(activeSection)}
+        onSelectIndex={(index) => {
+          const targetId = SECTION_IDS[index];
+          if (targetId) scrollToSection(targetId);
+        }}
         trailing={
           <>
             <MotionToggle />

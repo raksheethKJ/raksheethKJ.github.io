@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/Button';
-import { GlassSurface } from '@/components/GlassSurface';
+import { FrostedGlass } from '@/components/FrostedGlass';
 import { isMotionReduced } from '@/hooks/useMotionPreference';
 
 gsap.registerPlugin(useGSAP);
@@ -241,7 +241,7 @@ export function Sheet({
         style={{ backgroundColor: 'var(--glass-scrim)' }}
       />
 
-      <GlassSurface
+      <FrostedGlass
         ref={panelRef}
         radius="sheet"
         role="dialog"
@@ -279,7 +279,7 @@ export function Sheet({
 
           <div className="text-sm leading-relaxed text-foreground">{children}</div>
         </div>
-      </GlassSurface>
+      </FrostedGlass>
     </div>,
     document.body,
   );

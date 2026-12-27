@@ -1,7 +1,20 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { GlassSurface } from '@/components/GlassSurface';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
+import { FrostedGlass } from '@/components/FrostedGlass';
+import { GlassErrorBoundary } from '@/components/GlassErrorBoundary';
+import { useGlassQuality } from '@/hooks/useGlassQuality';
 import { isMotionReduced, subscribeMotionChange } from '@/hooks/useMotionPreference';
 import { cn } from '@/lib/utils';
+
+const LazyRefractiveDockShell = lazy(
+  () => import('@/components/RefractiveDockShell'),
+);
 
 export interface DockItemData {
   id: string;
@@ -21,6 +34,8 @@ export interface DockSpring {
 export interface DockProps {
   items: DockItemData[];
   ariaLabel: string;
+  activeIndex?: number;
+  onSelectIndex?: (index: number) => void;
   trailing?: ReactNode;
   baseItemSize?: number;
   magnification?: number;
@@ -61,6 +76,8 @@ const GAP_PX = 4;
 export function Dock({
   items,
   ariaLabel,
+  activeIndex,
+  onSelectIndex,
   trailing,
   baseItemSize = 44,
   magnification = 56,
@@ -68,6 +85,12 @@ export function Dock({
   spring,
   className,
 }: DockProps) {
+  const { mode, refraction } = useGlassQuality();
+  const useRefractive = mode === 'refractive';
+  const resolvedActiveIndex =
+    activeIndex !== undefined
+      ? activeIndex
+      : Math.max(0, items.findIndex((item) => item.active));
   const navRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLElement | null>>([]);
@@ -302,96 +325,70 @@ export function Dock({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       unsubscribeMotion();
     };
-  }, []);
+  }, [useRefractive]);
 
   const handlePress = (index: number, event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType === 'touch') return;
     hopRef.current?.(index);
   };
 
-  return (
-    <nav
-      ref={navRef}
-      aria-label={ariaLabel}
-      className={cn(
-        'fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-2 sm:px-3 md:top-[max(1rem,env(safe-area-inset-top))] md:bottom-auto',
-        className,
-      )}
+  const frostedNav = (
+    <FrostedGlass
+      radius="dock"
+      className="pointer-events-auto flex h-[62px] max-w-full items-center rounded-[31px] px-1.5 sm:px-2.5"
     >
-      <GlassSurface
-        radius="dock"
-        className="pointer-events-auto flex max-w-full items-center gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2"
+      <div
+        ref={railRef}
+        className="flex items-center"
+        style={{ gap: `${GAP_PX}px` }}
       >
-        <div
-          ref={railRef}
-          className="flex items-center"
-          style={{ gap: `${GAP_PX}px` }}
-        >
-          {items.map((item, index) => {
-            const tileClasses = cn(
-              'relative inline-flex size-full items-center justify-center rounded-[var(--radius-control)] border text-foreground transition-[opacity] duration-150',
-              item.active
-                ? 'border-[var(--neu-accent-border)] bg-accent text-accent-foreground'
-                : 'border-border/80 bg-[var(--surface-elevated)]/80 text-foreground group-hover:opacity-95',
-            );
+        {items.map((item, index) => {
+          const tileClasses = cn(
+            'relative inline-flex size-full items-center justify-center rounded-[var(--radius-control)] border text-foreground transition-[opacity] duration-150',
+            item.active
+              ? 'border-[var(--neu-accent-border)] bg-accent text-accent-foreground'
+              : 'border-border/80 bg-[var(--surface-elevated)]/80 text-foreground group-hover:opacity-95',
+          );
 
-            const tooltipClasses = cn(
-              'pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-input)] border border-[var(--glass-outer-border)] bg-[var(--glass-fallback)] px-2.5 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-150 motion-reduce:transition-none',
-              'bottom-full mb-2.5 translate-y-1 md:top-full md:bottom-auto md:mt-2.5 md:mb-0 md:-translate-y-1',
-              'group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100',
-            );
+          const tooltipClasses = cn(
+            'pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-input)] border border-[var(--glass-outer-border)] bg-[var(--glass-fallback)] px-2.5 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-150 motion-reduce:transition-none',
+            'bottom-full mb-2.5 translate-y-1 md:top-full md:bottom-auto md:mt-2.5 md:mb-0 md:-translate-y-1',
+            'group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100',
+          );
 
-            const sharedClassName =
-              'group relative m-0 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent] sm:size-11';
+          const sharedClassName =
+            'group relative m-0 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent] sm:size-11';
 
-            const inner = (
-              <>
+          const inner = (
+            <>
+              <span
+                ref={(el) => {
+                  tileRefs.current[index] = el;
+                }}
+                className={tileClasses}
+              >
+                {item.icon}
+              </span>
+              {item.active ? (
                 <span
-                  ref={(el) => {
-                    tileRefs.current[index] = el;
-                  }}
-                  className={tileClasses}
-                >
-                  {item.icon}
-                </span>
-                {item.active ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent md:top-auto md:-bottom-1"
-                  />
-                ) : null}
-                <span role="tooltip" className={tooltipClasses}>
-                  {item.label}
-                </span>
-              </>
-            );
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent md:top-auto md:-bottom-1"
+                />
+              ) : null}
+              <span role="tooltip" className={tooltipClasses}>
+                {item.label}
+              </span>
+            </>
+          );
 
-            if (item.href) {
-              return (
-                <a
-                  key={item.id}
-                  ref={(el) => {
-                    itemRefs.current[index] = el;
-                  }}
-                  href={item.href}
-                  aria-label={item.label}
-                  aria-current={item.active ? 'page' : undefined}
-                  onPointerDown={(event) => handlePress(index, event)}
-                  onClick={item.onClick}
-                  className={sharedClassName}
-                >
-                  {inner}
-                </a>
-              );
-            }
-
+          if (item.href) {
             return (
-              <button
+              <a
                 key={item.id}
                 ref={(el) => {
                   itemRefs.current[index] = el;
                 }}
-                type="button"
+                href={item.href}
                 aria-label={item.label}
                 aria-current={item.active ? 'page' : undefined}
                 onPointerDown={(event) => handlePress(index, event)}
@@ -399,18 +396,64 @@ export function Dock({
                 className={sharedClassName}
               >
                 {inner}
-              </button>
+              </a>
             );
-          })}
-        </div>
+          }
 
-        {trailing ? (
-          <>
-            <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-border" />
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">{trailing}</div>
-          </>
-        ) : null}
-      </GlassSurface>
+          return (
+            <button
+              key={item.id}
+              ref={(el) => {
+                itemRefs.current[index] = el;
+              }}
+              type="button"
+              aria-label={item.label}
+              aria-current={item.active ? 'page' : undefined}
+              onPointerDown={(event) => handlePress(index, event)}
+              onClick={item.onClick}
+              className={sharedClassName}
+            >
+              {inner}
+            </button>
+          );
+        })}
+      </div>
+    </FrostedGlass>
+  );
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label={ariaLabel}
+      className={cn(
+        'fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-center gap-1.5 px-2 text-foreground sm:gap-2 sm:px-3 md:top-[max(1rem,env(safe-area-inset-top))] md:bottom-auto',
+        className,
+      )}
+    >
+      {useRefractive ? (
+        <GlassErrorBoundary fallback={frostedNav}>
+          <Suspense fallback={frostedNav}>
+            <LazyRefractiveDockShell
+              items={items}
+              activeIndex={resolvedActiveIndex}
+              onSelectIndex={onSelectIndex}
+              refraction={refraction}
+              gapPx={GAP_PX}
+            />
+          </Suspense>
+        </GlassErrorBoundary>
+      ) : (
+        frostedNav
+      )}
+
+      {trailing ? (
+        <FrostedGlass
+          radius="dock"
+          className="pointer-events-auto flex h-[62px] shrink-0 items-center gap-1 rounded-[31px] px-1.5 sm:gap-1.5 sm:px-2.5"
+        >
+          {trailing}
+        </FrostedGlass>
+      ) : null}
     </nav>
   );
 }

@@ -2,15 +2,29 @@ import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDownRight, Download } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { ArchedTiltFrame } from '@/components/ArchedTiltFrame';
 import { Button } from '@/components/Button';
 import { ClickSpark } from '@/components/ClickSpark';
+import { GlassErrorBoundary } from '@/components/GlassErrorBoundary';
 import { HeroParticleName } from '@/components/HeroParticleName';
 import { SmartImage } from '@/components/SmartImage';
 import { content } from '@/content';
+import { useGlassQuality } from '@/hooks/useGlassQuality';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { resolveImageCandidates, resolvePublicUrl } from '@/lib/assetUrl';
+
+const LazyRefractiveHeroActions = lazy(
+  () => import('@/components/RefractiveHeroActions'),
+);
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -21,6 +35,32 @@ export interface HeroSectionProps {
 
 export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps) {
   const { reduced } = useMotionPreference();
+  const { mode: glassMode, refraction } = useGlassQuality();
+  const resumeHref = content.profile.resumeUrl
+    ? resolvePublicUrl(content.profile.resumeUrl)
+    : undefined;
+  const fallbackActions = (
+    <div className="flex flex-wrap items-center gap-4">
+      <Button
+        variant="primary"
+        magnet
+        spark
+        className="h-12 px-6"
+        onClick={onViewProjects}
+      >
+        {content.hero.viewProjects}
+        <ArrowDownRight className="size-4" aria-hidden="true" />
+      </Button>
+      {resumeHref ? (
+        <Button variant="quiet" magnet spark asChild className="h-12 px-6">
+          <a href={resumeHref} download={content.profile.resumeFileName}>
+            <Download className="size-4" aria-hidden="true" />
+            {content.hero.downloadResume}
+          </a>
+        </Button>
+      ) : null}
+    </div>
+  );
   const heroRef = useRef<HTMLElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
@@ -229,23 +269,23 @@ export function HeroSection({ onViewProjects, storyAnchorRef }: HeroSectionProps
                 {content.profile.headline}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Button variant="primary" magnet spark onClick={onViewProjects}>
-                  {content.hero.viewProjects}
-                  <ArrowDownRight className="size-4" aria-hidden="true" />
-                </Button>
-
-                {content.profile.resumeUrl ? (
-                  <Button variant="quiet" magnet spark asChild>
-                    <a
-                      href={resolvePublicUrl(content.profile.resumeUrl)}
-                      download={content.profile.resumeFileName}
-                    >
-                      <Download className="size-4" aria-hidden="true" />
-                      {content.hero.downloadResume}
-                    </a>
-                  </Button>
-                ) : null}
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-foreground">
+                {glassMode === 'refractive' ? (
+                  <GlassErrorBoundary fallback={fallbackActions}>
+                    <Suspense fallback={fallbackActions}>
+                      <LazyRefractiveHeroActions
+                        viewProjectsLabel={content.hero.viewProjects}
+                        onViewProjects={onViewProjects}
+                        downloadResumeLabel={content.hero.downloadResume}
+                        resumeHref={resumeHref}
+                        resumeFileName={content.profile.resumeFileName}
+                        refraction={refraction}
+                      />
+                    </Suspense>
+                  </GlassErrorBoundary>
+                ) : (
+                  fallbackActions
+                )}
               </div>
             </div>
           </div>
