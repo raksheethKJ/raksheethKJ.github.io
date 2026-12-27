@@ -202,14 +202,14 @@ export function StoryFallback({ onViewProjects, onContact }: StoryFallbackProps)
             <button
               type="button"
               onClick={onViewProjects}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#12141c] px-5 text-sm font-medium text-[#ffffff] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f4fe0]"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#12141c] px-5 text-sm font-medium text-[#ffffff] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b3b7a]"
             >
               {content.story.viewProjects}
             </button>
             <button
               type="button"
               onClick={onContact}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-[#12141c] bg-[#ffffff] px-5 text-sm font-medium text-[#12141c] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f4fe0]"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-[#12141c] bg-[#ffffff] px-5 text-sm font-medium text-[#12141c] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b3b7a]"
             >
               {content.story.contactMe}
             </button>

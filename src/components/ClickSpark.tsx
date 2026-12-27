@@ -108,7 +108,7 @@ const resolveCssColor = (root: HTMLElement, raw: string): string => {
   const varMatch = /^var\(\s*(--[^,\s)]+)(?:\s*,\s*([^)]+))?\s*\)$/.exec(raw.trim());
   if (!varMatch) return raw;
   const value = getComputedStyle(root).getPropertyValue(varMatch[1]).trim();
-  return value || varMatch[2]?.trim() || '#1f4fe0';
+  return value || varMatch[2]?.trim() || '#1b3b7a';
 };
 
 const starPath = (

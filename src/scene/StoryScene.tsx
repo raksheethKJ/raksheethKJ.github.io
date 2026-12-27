@@ -208,7 +208,9 @@ export function StoryScene({
   const recordCoreMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const recordBandMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const haloRef = useRef<THREE.Mesh>(null);
+  const haloMatRef = useRef<THREE.ShaderMaterial>(null);
   const trailRef = useRef<THREE.Mesh>(null);
+  const trailMatRef = useRef<THREE.ShaderMaterial>(null);
 
   const cardGroupRef = useRef<THREE.Group>(null);
   const cardFaceMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
@@ -274,9 +276,9 @@ export function StoryScene({
     recordCoreGeo,
     recordBandGeo,
     haloGeo,
-    haloMat,
     trailGeo,
-    trailMat,
+    haloUniforms,
+    trailUniforms,
     cardFaceGeo,
     cardEdgeGeo,
     shadowGeo,
@@ -307,17 +309,10 @@ export function StoryScene({
     const rBandGeo = createRoundedSlabGeometry(0.84, 0.31, 0.12, 0.13);
 
     const hGeo = new THREE.PlaneGeometry(2.6, 2.6);
-    const hMat = new THREE.ShaderMaterial({
-      vertexShader: HALO_VERTEX,
-      fragmentShader: HALO_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uColor: { value: new THREE.Color('#ff6b4a') },
-        uOpacity: { value: 0.65 },
-      },
-    });
+    const hUniforms = {
+      uColor: { value: new THREE.Color('#ff6b4a') },
+      uOpacity: { value: 0.65 },
+    };
 
     const tGeo = new THREE.BufferGeometry();
     const positions = new Float32Array((TRAIL_SEGMENTS + 1) * 2 * 3);
@@ -338,18 +333,10 @@ export function StoryScene({
     tGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     tGeo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
     tGeo.setIndex(indices);
-    const tMat = new THREE.ShaderMaterial({
-      vertexShader: TRAIL_VERTEX,
-      fragmentShader: TRAIL_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uColor: { value: new THREE.Color('#ff6b4a') },
-        uOpacity: { value: 0.85 },
-      },
-    });
+    const tUniforms = {
+      uColor: { value: new THREE.Color('#ff6b4a') },
+      uOpacity: { value: 0.85 },
+    };
 
     const cFaceGeo = createRoundedSlabGeometry(3.15, 1.98, 0.06, 0.22);
     const cEdgeGeo = createCardEdgeGeometry(3.26, 2.09, 0.26, 0.07);
@@ -458,9 +445,9 @@ export function StoryScene({
       recordCoreGeo: rCoreGeo,
       recordBandGeo: rBandGeo,
       haloGeo: hGeo,
-      haloMat: hMat,
       trailGeo: tGeo,
-      trailMat: tMat,
+      haloUniforms: hUniforms,
+      trailUniforms: tUniforms,
       cardFaceGeo: cFaceGeo,
       cardEdgeGeo: cEdgeGeo,
       shadowGeo: shGeo,
@@ -481,9 +468,7 @@ export function StoryScene({
       recordCoreGeo.dispose();
       recordBandGeo.dispose();
       haloGeo.dispose();
-      haloMat.dispose();
       trailGeo.dispose();
-      trailMat.dispose();
       cardFaceGeo.dispose();
       cardEdgeGeo.dispose();
       shadowGeo.dispose();
@@ -497,9 +482,7 @@ export function StoryScene({
     recordCoreGeo,
     recordBandGeo,
     haloGeo,
-    haloMat,
     trailGeo,
-    trailMat,
     cardFaceGeo,
     cardEdgeGeo,
     shadowGeo,
@@ -574,7 +557,7 @@ export function StoryScene({
     }
     if (rimLightRef.current) {
       rimLightRef.current.color.copy(hueRef.current);
-      rimLightRef.current.intensity = palette.isDark ? 2.85 : 1.4;
+      rimLightRef.current.intensity = palette.isDark ? 2.85 : 0.85;
     }
 
     // 2. Smooth continuous camera curve + subtle pointer drift (zero shake).
@@ -639,12 +622,12 @@ export function StoryScene({
       );
       recordCoreMatRef.current.emissiveIntensity = palette.isDark
         ? lerp(1.6, 1.1, deliveryUnfold)
-        : lerp(0.32, 0.15, deliveryUnfold);
+        : 0.06;
     }
     if (recordBandMatRef.current) {
       recordBandMatRef.current.color.copy(hueRef.current);
       recordBandMatRef.current.emissive.copy(hueRef.current);
-      recordBandMatRef.current.emissiveIntensity = palette.isDark ? 1.5 : 0.45;
+      recordBandMatRef.current.emissiveIntensity = palette.isDark ? 1.5 : 0.14;
     }
 
     if (haloRef.current) {
@@ -653,14 +636,11 @@ export function StoryScene({
       const pulse = paused ? 1.0 : 1.0 + Math.sin(s.idleTime * 2.6) * 0.08;
       const hScale = lerp(1.35, 0.9, pharmacyBox) * (1 - deliveryUnfold * 0.65) * pulse;
       haloRef.current.scale.setScalar(Math.max(0.001, hScale));
-      const hMatInst = haloRef.current.material;
-      if (hMatInst instanceof THREE.ShaderMaterial) {
-        hMatInst.blending = palette.isDark
-          ? THREE.AdditiveBlending
-          : THREE.NormalBlending;
+      const hMatInst = haloMatRef.current;
+      if (hMatInst) {
         hMatInst.uniforms.uColor.value.copy(hueRef.current);
         hMatInst.uniforms.uOpacity.value =
-          (palette.isDark ? 0.72 : 0.34) * (1 - deliveryUnfold);
+          (palette.isDark ? 0.72 : 0.24) * (1 - deliveryUnfold);
       }
     }
 
@@ -698,14 +678,11 @@ export function StoryScene({
           );
         }
         posAttr.needsUpdate = true;
-        const tMatInst = trailRef.current.material;
-        if (tMatInst instanceof THREE.ShaderMaterial) {
-          tMatInst.blending = palette.isDark
-            ? THREE.AdditiveBlending
-            : THREE.NormalBlending;
+        const tMatInst = trailMatRef.current;
+        if (tMatInst) {
           tMatInst.uniforms.uColor.value.copy(hueRef.current);
           tMatInst.uniforms.uOpacity.value =
-            trailOpacity * (palette.isDark ? 0.85 : 0.58);
+            trailOpacity * (palette.isDark ? 0.85 : 0.38);
         }
       }
     }
@@ -875,7 +852,7 @@ export function StoryScene({
       if (gateRingMatRef.current) {
         gateRingMatRef.current.color.copy(hueRef.current);
         gateRingMatRef.current.emissive.copy(hueRef.current);
-        gateRingMatRef.current.emissiveIntensity = palette.isDark ? 0.7 : 0.32;
+        gateRingMatRef.current.emissiveIntensity = palette.isDark ? 0.7 : 0.16;
       }
       if (gateScanMatRef.current && gateScanRef.current) {
         gateScanMatRef.current.color.copy(hueRef.current);
@@ -931,12 +908,12 @@ export function StoryScene({
       if (cardFaceMatRef.current) {
         cardFaceMatRef.current.color.copy(s.cardFace);
         cardFaceMatRef.current.emissive.copy(s.cardFace);
-        cardFaceMatRef.current.emissiveIntensity = palette.isDark ? 0.28 : 0.08;
+        cardFaceMatRef.current.emissiveIntensity = palette.isDark ? 0.28 : 0.02;
       }
       if (cardEdgeMatRef.current) {
         cardEdgeMatRef.current.color.copy(s.cardEdge);
         cardEdgeMatRef.current.emissive.copy(s.cardEdge);
-        cardEdgeMatRef.current.emissiveIntensity = palette.isDark ? 1.35 : 0.45;
+        cardEdgeMatRef.current.emissiveIntensity = palette.isDark ? 1.35 : 0.14;
       }
     }
   });
@@ -1104,11 +1081,34 @@ export function StoryScene({
         />
       </mesh>
 
-      {/* Parametric tapered trail ribbon */}
-      <mesh ref={trailRef} geometry={trailGeo} material={trailMat} frustumCulled={false} />
+      {/* Parametric tapered trail ribbon — key remounts material on theme flip so blending stays exact */}
+      <mesh ref={trailRef} geometry={trailGeo} frustumCulled={false}>
+        <shaderMaterial
+          key={`trail-${theme}`}
+          ref={trailMatRef}
+          vertexShader={TRAIL_VERTEX}
+          fragmentShader={TRAIL_FRAGMENT}
+          transparent
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          blending={palette.isDark ? THREE.AdditiveBlending : THREE.NormalBlending}
+          uniforms={trailUniforms}
+        />
+      </mesh>
 
-      {/* Volumetric halo behind the hero record */}
-      <mesh ref={haloRef} geometry={haloGeo} material={haloMat} renderOrder={2} />
+      {/* Adaptive halo behind the hero record (additive glow on dark, soft tinted aura on cream) */}
+      <mesh ref={haloRef} geometry={haloGeo} renderOrder={2}>
+        <shaderMaterial
+          key={`halo-${theme}`}
+          ref={haloMatRef}
+          vertexShader={HALO_VERTEX}
+          fragmentShader={HALO_FRAGMENT}
+          transparent
+          depthWrite={false}
+          blending={palette.isDark ? THREE.AdditiveBlending : THREE.NormalBlending}
+          uniforms={haloUniforms}
+        />
+      </mesh>
 
       {/* Hero glowing data record (always brightest object) */}
       <group ref={recordGroupRef} renderOrder={3}>
@@ -1117,7 +1117,7 @@ export function StoryScene({
             ref={recordCoreMatRef}
             color={palette.openingCore}
             emissive={palette.isDark ? palette.openingCore : palette.chaos}
-            emissiveIntensity={palette.isDark ? 1.5 : 0.32}
+            emissiveIntensity={palette.isDark ? 1.5 : 0.06}
             roughness={0.2}
             metalness={0.1}
           />
@@ -1127,7 +1127,7 @@ export function StoryScene({
             ref={recordBandMatRef}
             color={palette.chaos}
             emissive={palette.chaos}
-            emissiveIntensity={palette.isDark ? 1.4 : 0.4}
+            emissiveIntensity={palette.isDark ? 1.4 : 0.14}
             roughness={0.28}
             metalness={0.2}
           />
@@ -1145,7 +1145,7 @@ export function StoryScene({
             ref={cardFaceMatRef}
             color={palette.deliveryCard}
             emissive={palette.deliveryCard}
-            emissiveIntensity={palette.isDark ? 0.28 : 0.08}
+            emissiveIntensity={palette.isDark ? 0.28 : 0.02}
             roughness={0.18}
             metalness={0.04}
             transparent
@@ -1158,7 +1158,7 @@ export function StoryScene({
             ref={cardEdgeMatRef}
             color={palette.deliveryEdge}
             emissive={palette.deliveryEdge}
-            emissiveIntensity={palette.isDark ? 1.35 : 0.45}
+            emissiveIntensity={palette.isDark ? 1.35 : 0.14}
             roughness={0.25}
             metalness={0.15}
           />

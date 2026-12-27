@@ -276,7 +276,7 @@ export function StorySection({
   const barBg = palette.isDark ? '#020305' : '#12141c';
   const glassSurfaceStyle = palette.isDark
     ? 'border-[#f2f3f7]/20 bg-[#07080c]/78 text-[#f2f3f7]'
-    : 'border-[#12141c]/15 bg-[#f7f8fc]/86 text-[#12141c]';
+    : 'border-[#12141c]/15 bg-[#faf5ec]/88 text-[#12141c]';
   const chromeStyle = palette.isDark
     ? 'border-[#f2f3f7]/24 bg-[#07080c]/80 text-[#f2f3f7] hover:bg-[#141722]/90'
     : 'border-[#12141c]/20 bg-[#ffffff]/88 text-[#12141c] hover:bg-[#eef1f8]';
@@ -438,14 +438,14 @@ export function StorySection({
                   <button
                     type="button"
                     onClick={onSkipStory}
-                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#12141c] px-4 text-xs font-medium text-[#ffffff] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f4fe0] sm:h-11 sm:px-5 sm:text-sm"
+                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#12141c] px-4 text-xs font-medium text-[#ffffff] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b3b7a] sm:h-11 sm:px-5 sm:text-sm"
                   >
                     {content.story.viewProjects}
                   </button>
                   <button
                     type="button"
                     onClick={onContact}
-                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-[#12141c] bg-[#ffffff] px-4 text-xs font-medium text-[#12141c] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f4fe0] sm:h-11 sm:px-5 sm:text-sm"
+                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-[#12141c] bg-[#ffffff] px-4 text-xs font-medium text-[#12141c] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b3b7a] sm:h-11 sm:px-5 sm:text-sm"
                   >
                     {content.story.contactMe}
                   </button>
@@ -474,7 +474,7 @@ export function StorySection({
                       isCurrent
                         ? palette.isDark
                           ? 'bg-[#f2f3f7] text-[#07080c]'
-                          : 'bg-[#12141c] text-[#f7f8fc]'
+                          : 'bg-[#12141c] text-[#faf5ec]'
                         : 'bg-transparent opacity-80 hover:opacity-100'
                     }`}
                   >

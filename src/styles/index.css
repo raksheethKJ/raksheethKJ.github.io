@@ -35,17 +35,17 @@
 :root {
   color-scheme: light;
 
-  --page: #fafbff;
-  --surface: #ffffff;
-  --surface-elevated: #ffffff;
+  --page: #faf5ec;
+  --surface: #fffdf8;
+  --surface-elevated: #fffdf8;
   --text: #12141c;
-  --text-muted: #4a4f5e;
-  --accent: #1f4fe0;
+  --text-muted: #4e4a42;
+  --accent: #1b3b7a;
   --accent-foreground: #ffffff;
   --highlight: #c7361a;
-  --accent-warm: #f5b700;
+  --accent-warm: #f2a900;
 
-  --border: #cfd5e3;
+  --border: #ded6c8;
 
   /* Radii tokens */
   --radius-control: 999px;
@@ -53,41 +53,41 @@
   --radius-input: 14px;
 
   /* Glass tokens (floating chrome only: dock, sheet, scene captions) */
-  --glass-fallback: #ffffff;
-  --glass-fill: rgba(255, 255, 255, 0.92);
-  --glass-edge: rgba(255, 255, 255, 0.95);
-  --glass-edge-highlight: #ffffff;
-  --glass-outer-border: #949cae;
+  --glass-fallback: #fffdf8;
+  --glass-fill: rgba(255, 253, 248, 0.92);
+  --glass-edge: rgba(255, 253, 248, 0.95);
+  --glass-edge-highlight: #fffdf8;
+  --glass-outer-border: #8e8677;
   --glass-shadow:
-    0 18px 42px -18px rgba(18, 20, 28, 0.16),
+    0 18px 42px -18px rgba(18, 20, 28, 0.14),
     0 4px 14px -6px rgba(18, 20, 28, 0.08);
   --glass-scrim: rgba(10, 11, 16, 0.42);
-  --record-shadow: 0 14px 30px -10px rgba(245, 183, 0, 0.62);
+  --record-shadow: 0 14px 30px -10px rgba(242, 169, 0, 0.56);
 
   /* Neumorphism tokens (clear 1px border + paired soft shadows + pressed :active state) */
-  --neu-surface: #fafbff;
-  --neu-surface-quiet: #ffffff;
-  --neu-border: #7d8598;
-  --neu-accent-border: #1539a8;
+  --neu-surface: #faf5ec;
+  --neu-surface-quiet: #fffdf8;
+  --neu-border: #7e7668;
+  --neu-accent-border: #122754;
   --neu-shadow-raised:
-    -3px -3px 8px rgba(255, 255, 255, 1),
-    3px 3px 9px rgba(18, 20, 28, 0.12);
+    -3px -3px 8px rgba(255, 253, 248, 1),
+    3px 3px 9px rgba(18, 20, 28, 0.11);
   --neu-shadow-pressed:
-    inset 2px 2px 5px rgba(18, 20, 28, 0.16),
-    inset -2px -2px 5px rgba(255, 255, 255, 0.95);
+    inset 2px 2px 5px rgba(18, 20, 28, 0.15),
+    inset -2px -2px 5px rgba(255, 253, 248, 0.95);
   --neu-primary-shadow-raised:
-    -3px -3px 8px rgba(255, 255, 255, 0.9),
-    4px 4px 12px rgba(31, 79, 224, 0.28);
+    -3px -3px 8px rgba(255, 253, 248, 0.85),
+    4px 4px 12px rgba(27, 59, 122, 0.28);
   --neu-primary-shadow-pressed:
-    inset 2px 3px 7px rgba(10, 26, 84, 0.42),
-    inset -2px -2px 5px rgba(122, 165, 255, 0.45);
+    inset 2px 3px 7px rgba(10, 22, 52, 0.45),
+    inset -2px -2px 5px rgba(122, 152, 214, 0.4);
   --neu-track-shadow:
-    inset 2px 2px 6px rgba(18, 20, 28, 0.12),
-    inset -2px -2px 6px rgba(255, 255, 255, 1);
+    inset 2px 2px 6px rgba(18, 20, 28, 0.11),
+    inset -2px -2px 6px rgba(255, 253, 248, 1);
 
   /* Input tokens */
-  --input-bg: #ffffff;
-  --input-border: #7d8598;
+  --input-bg: #fffdf8;
+  --input-border: #7e7668;
 
   /* shadcn semantic variable aliases */
   --background: var(--page);
